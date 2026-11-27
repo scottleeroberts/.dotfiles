@@ -7,6 +7,13 @@ echo "Setting up Claude Code configuration..."
 CLAUDE_CONFIG_REPO="${CLAUDE_CONFIG_REPO:-$HOME/scottleeroberts/claude-config}"
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 
+# Like the dotfiles packages, this checkout contains home-relative paths.
+CLAUDE_DIR="${CLAUDE_DIR%/}"
+if [[ "$(basename -- "$CLAUDE_DIR")" != .claude ]]; then
+  echo "Claude Stow setup requires a config directory named .claude: $CLAUDE_DIR" >&2
+  exit 1
+fi
+
 # Install Claude Code if not already installed
 if ! command -v claude &> /dev/null; then
   echo "Installing Claude Code CLI..."
@@ -29,10 +36,19 @@ else
   echo "claude-config repository already exists"
 fi
 
-# Keep existing credentials and session data in place. Stow reports conflicts
-# before creating links, so the user can reconcile an existing settings file.
+if [[ ! -f "$CLAUDE_CONFIG_REPO/.stow-local-ignore" ]]; then
+  echo "Update $CLAUDE_CONFIG_REPO to the home-relative Stow layout before installing." >&2
+  exit 1
+fi
+
+# A real .claude directory keeps credentials, history, and plugins local.
+if [[ -L "$CLAUDE_DIR" ]]; then
+  echo "Replace the Claude config directory symlink with a local directory before installing: $CLAUDE_DIR" >&2
+  exit 1
+fi
 mkdir -p -- "$CLAUDE_DIR"
-stow --verbose --no-folding --ignore='^\.claude$' --dir="$CLAUDE_CONFIG_REPO" --target="$CLAUDE_DIR" .claude
+stow -vv --dir="$(dirname -- "$CLAUDE_CONFIG_REPO")" \
+  --target="$(dirname -- "$CLAUDE_DIR")" "$(basename -- "$CLAUDE_CONFIG_REPO")"
 
 echo "Claude configuration deployed successfully"
 echo ""
