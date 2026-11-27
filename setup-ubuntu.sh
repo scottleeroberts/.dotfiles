@@ -78,8 +78,11 @@ echo ""
 source ~/.dotfiles/setup_steps/ruby.sh || echo "Warning: Ruby setup step had issues"
 echo ""
 
-source ~/.dotfiles/setup_steps/claude_config.sh || echo "Warning: Claude config step had issues"
-python3 ~/.local/share/claude-notifications/notifications.py --install || echo "Warning: Claude notification setup had issues"
+if bash ~/.dotfiles/setup_steps/claude_config.sh; then
+  python3 ~/.local/share/claude-notifications/notifications.py --install || echo "Warning: Claude notification setup had issues"
+else
+  echo "Warning: Claude config setup failed. Resolve the reported issue before installing notification hooks."
+fi
 echo ""
 
 # Optional components (commented by default)

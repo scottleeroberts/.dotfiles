@@ -1,10 +1,11 @@
 #!/bin/bash
 # Claude Code configuration setup
+set -euo pipefail
 
 echo "Setting up Claude Code configuration..."
 
-CLAUDE_CONFIG_REPO="$HOME/scottleeroberts/claude-config"
-CLAUDE_DIR="$HOME/.claude"
+CLAUDE_CONFIG_REPO="${CLAUDE_CONFIG_REPO:-$HOME/scottleeroberts/claude-config}"
+CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 
 # Install Claude Code if not already installed
 if ! command -v claude &> /dev/null; then
@@ -28,23 +29,10 @@ else
   echo "claude-config repository already exists"
 fi
 
-# Backup existing .claude directory if it exists
-if [ -d "$CLAUDE_DIR" ] && [ ! -L "$CLAUDE_DIR/CLAUDE.md" ]; then
-  echo "Backing up existing Claude configuration..."
-  mv "$CLAUDE_DIR" "${CLAUDE_DIR}.backup"
-  echo "Backup created at ${CLAUDE_DIR}.backup"
-fi
-
-# Stow Claude configuration
-echo "Deploying Claude configuration with stow..."
-cd "$CLAUDE_CONFIG_REPO"
-stow -v .claude
-
-# Restore credentials if backed up
-if [ -f "${CLAUDE_DIR}.backup/.credentials.json" ]; then
-  echo "Restoring credentials from backup..."
-  cp "${CLAUDE_DIR}.backup/.credentials.json" "$CLAUDE_DIR/"
-fi
+# Keep existing credentials and session data in place. Stow reports conflicts
+# before creating links, so the user can reconcile an existing settings file.
+mkdir -p -- "$CLAUDE_DIR"
+stow --verbose --no-folding --ignore='^\.claude$' --dir="$CLAUDE_CONFIG_REPO" --target="$CLAUDE_DIR" .claude
 
 echo "Claude configuration deployed successfully"
 echo ""
