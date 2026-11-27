@@ -1,7 +1,7 @@
-set $bg-color           #7C3AED
+set $bg-color           #C4A7E7
 set $inactive-bg-color  #2f343f
-set $text-color         #f3f4f5
-set $inactive-text-color #676e7d
+set $text-color         #16161E
+set $inactive-text-color #A0A7B5
 set $urgent-bg-color    #E53935
 set $urgent-text-color  #f3f4f5
 
@@ -169,6 +169,7 @@ bindsym $mod+XF86AudioMute exec pavucontrol
 
 # Widow Colours
 client.focused $bg-color  $bg-color  $text-color  #00ff00
+client.focused_tab_title $bg-color  $bg-color  $text-color
 client.focused_inactive $inactive-bg-color  $inactive-bg-color  $inactive-text-color  #00ff0
 client.unfocused $inactive-bg-color  $inactive-bg-color  $inactive-text-color  #00ff0
 client.urgent $urgent-bg-color  $urgent-bg-color  $urgent-text-color  #00ff00
