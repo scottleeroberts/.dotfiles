@@ -98,7 +98,7 @@ def write_atomic(path, content, mode):
 def configure(enable):
     config_dir = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
     settings = (config_dir / "settings.json").resolve()
-    helper = config_dir.resolve() / "dotfiles-notifications.py"
+    helper = Path.home() / ".local/share/claude-notifications/notifications.py"
     if not enable and not settings.exists():
         return
     config = json.loads(settings.read_text()) if settings.exists() else {}
@@ -124,7 +124,8 @@ def configure(enable):
         config.pop("hooks", None)
     if enable:
         settings.parent.mkdir(parents=True, exist_ok=True)
-        write_atomic(helper, Path(__file__).read_bytes(), 0o600)
+        if not helper.is_file():
+            raise SystemExit(f"Notification script is not stowed at {helper}")
     if json.dumps(config) != original:
         mode = settings.stat().st_mode & 0o777 if settings.exists() else 0o600
         write_atomic(settings, (json.dumps(config, indent=2, ensure_ascii=False) + "\n").encode(), mode)

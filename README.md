@@ -78,10 +78,12 @@ After running the setup script, verify:
 
 #### Claude Code notifications in tmux on Linux
 
-Install the Claude hooks and reload tmux from the dotfiles checkout.
+The Ubuntu setup stows the notification script and registers its Claude hooks.
+For an existing installation, stow the module and register the hooks:
 
 ```bash
-python3 setup_steps/claude_notifications.py --install
+stow claude-notifications
+python3 ~/.local/share/claude-notifications/notifications.py --install
 tmux source-file "$PWD/tmux/.tmux.conf"
 ```
 
@@ -95,7 +97,7 @@ If you tried the earlier Code-Notify setup, use `cn off claude` before switching
 Check `/hooks` for any other older notification commands to avoid duplicate
 toasts. The installer preserves unrelated settings and hooks.
 
-Run `python3 setup_steps/claude_notifications.py --disable` to remove these hooks.
+Run `python3 ~/.local/share/claude-notifications/notifications.py --disable` to remove these hooks.
 An interruption without a Claude hook event can leave the working marker up
 until the next prompt, session exit, or pane closure.
 

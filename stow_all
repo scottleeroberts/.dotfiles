@@ -11,6 +11,7 @@ echo "Stowing dotfile modules..."
 
 # Core modules
 stow -vv alacritty
+stow -vv claude-notifications
 stow -vv picom
 stow -vv dunst
 stow -vv fonts

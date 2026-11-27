@@ -79,6 +79,7 @@ source ~/.dotfiles/setup_steps/ruby.sh || echo "Warning: Ruby setup step had iss
 echo ""
 
 source ~/.dotfiles/setup_steps/claude_config.sh || echo "Warning: Claude config step had issues"
+python3 ~/.local/share/claude-notifications/notifications.py --install || echo "Warning: Claude notification setup had issues"
 echo ""
 
 # Optional components (commented by default)
