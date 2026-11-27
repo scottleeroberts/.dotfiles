@@ -124,7 +124,7 @@ require('night-owl').setup({
 require('cendre').setup({
   background = 'hard',
   transparent = false,
-  italic = false,
+  italic_virtual_text = false,
   on_highlights = function(hl, c)
     -- Go: interface vs struct distinction (cendre ships both as c.frost)
     hl["@lsp.type.interface"] = { fg = c.frost, italic = true }
