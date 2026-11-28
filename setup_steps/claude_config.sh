@@ -14,18 +14,13 @@ if [[ "$(basename -- "$CLAUDE_DIR")" != .claude ]]; then
   exit 1
 fi
 
-# Install Claude Code if not already installed
-if ! command -v claude &> /dev/null; then
+# The native installer places the executable here, including on a fresh host.
+export PATH="$HOME/.local/bin:$PATH"
+if ! command -v claude >/dev/null; then
   echo "Installing Claude Code CLI..."
-  curl -fsSL https://raw.githubusercontent.com/anthropics/claude-code/main/install.sh | bash
-
-  # Add to PATH if not already there
-  if ! grep -q '.local/bin' ~/.zshrc 2>/dev/null; then
-    echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
-  fi
-else
-  echo "Claude Code already installed"
+  curl -fsSL https://claude.ai/install.sh | bash
 fi
+claude --version
 
 # Clone claude-config repository
 if [ ! -d "$CLAUDE_CONFIG_REPO" ]; then
@@ -47,8 +42,8 @@ if [[ -L "$CLAUDE_DIR" ]]; then
   exit 1
 fi
 mkdir -p -- "$CLAUDE_DIR"
-stow -vv --dir="$(dirname -- "$CLAUDE_CONFIG_REPO")" \
-  --target="$(dirname -- "$CLAUDE_DIR")" "$(basename -- "$CLAUDE_CONFIG_REPO")"
+bash "$(dirname -- "${BASH_SOURCE[0]}")/stow_packages.sh" \
+  "$(dirname -- "$CLAUDE_CONFIG_REPO")" "$(dirname -- "$CLAUDE_DIR")" "$(basename -- "$CLAUDE_CONFIG_REPO")"
 
 echo "Claude configuration deployed successfully"
 echo ""

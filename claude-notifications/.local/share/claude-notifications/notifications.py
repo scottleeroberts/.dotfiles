@@ -97,11 +97,11 @@ def write_atomic(path, content, mode):
             temp_path.unlink(missing_ok=True)
 
 
-def is_notification_hook(item):
+def is_notification_hook(item, legacy_command):
     command = item.get("command", "")
     if item.get("type") != "command" or not isinstance(command, str):
         return False
-    if command == HOOK_COMMAND:
+    if command in (HOOK_COMMAND, legacy_command):
         return True
     # Older installs wrote shlex.join(["python3", absolute_helper_path]).
     try:
@@ -119,6 +119,7 @@ def is_notification_hook(item):
 
 def configure(enable):
     config_dir = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
+    legacy_command = shlex.join(["python3", str(config_dir.resolve() / "dotfiles-notifications.py")])
     settings = (config_dir / "settings.json").resolve()
     helper = Path.home() / HELPER_PATH
     if not enable and not settings.exists():
@@ -130,7 +131,7 @@ def configure(enable):
     for event, (matcher, _, _) in EVENTS.items():
         groups = hooks.get(event, [])
         for group in groups[:]:
-            group["hooks"] = [item for item in group.get("hooks", []) if not is_notification_hook(item)]
+            group["hooks"] = [item for item in group.get("hooks", []) if not is_notification_hook(item, legacy_command)]
             if not group["hooks"]:
                 groups.remove(group)
         if enable:

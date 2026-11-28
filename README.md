@@ -82,7 +82,7 @@ The Ubuntu setup stows the notification script and registers its Claude hooks.
 For an existing installation, stow the module and register the hooks:
 
 ```bash
-stow claude-notifications
+bash setup_steps/stow_packages.sh "$PWD" "$HOME" claude-notifications
 python3 ~/.local/share/claude-notifications/notifications.py --install
 tmux source-file "$PWD/tmux/.tmux.conf"
 ```
