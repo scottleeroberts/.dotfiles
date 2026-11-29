@@ -78,7 +78,7 @@ After running the setup script, verify:
 
 #### Claude Code notifications in tmux on Linux
 
-The Ubuntu setup stows the notification script and registers its Claude hooks.
+The Ubuntu and Arch setup scripts stow the notification script and register its Claude hooks.
 For an existing installation, stow the module and register the hooks:
 
 ```bash
@@ -115,7 +115,7 @@ For additional fonts with icon support, visit https://www.nerdfonts.com/ and ins
 - **USB WiFi Adapter (rtl88x2bu)**: Install `rtl88x2bu-dkms-git` if using USB WiFi on Arch-based systems
 - **Archived Packages**: See comments in `setup_steps/apt_packages.sh` for packages not installed by default (mosh, ncdu, weechat, etc.)
 
-## Legacy Setup (Arch-based)
+## Setup for Arch-based systems
 
 For Manjaro/Arch installations, see `setup-arch.sh` (formerly `setup`).
 

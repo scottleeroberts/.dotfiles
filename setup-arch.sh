@@ -1,5 +1,4 @@
 # vi: set ft=sh :
-# DEPRECATED: This script is unmaintained. See setup-ubuntu.sh for the current setup.
 mkdir ~/opt
 mkdir ~/src
 mkdir -p ~/.local/share
@@ -16,7 +15,9 @@ sudo pacman -Syu
 
 sudo pacman -S --noconfirm pacaur stow
 
-. ~/.dotfiles/stow_all
+if bash ~/.dotfiles/stow_all; then
+  python3 ~/.local/share/claude-notifications/notifications.py --install || echo "Warning: Claude notification setup had issues"
+fi
 
 pacaur -S --noconfirm \
   alacritty \
