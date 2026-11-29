@@ -14,7 +14,6 @@ sudo pacman -Syu --needed \
   zsh-syntax-highlighting
 
 bash "$dotfiles/stow_all"
-python3 "$HOME/.local/share/claude-notifications/notifications.py" --install
 fc-cache -f -v
 
 sudo systemctl enable sshd
@@ -23,5 +22,9 @@ sudo usermod -aG docker "$(id -un)"
 
 source "$dotfiles/setup_steps/shell.sh"
 source "$dotfiles/setup_steps/ruby.sh"
+
+bash "$dotfiles/setup_steps/claude_config.sh"
+python3 "$HOME/.local/share/claude-notifications/notifications.py" --install
+
 source "$dotfiles/setup_steps/gtk.sh"
 source "$dotfiles/setup_steps/tmux_plugins.sh"

@@ -130,6 +130,8 @@ bash setup-arch.sh
 ```
 
 If Stow reports conflicts, back up the listed files and rerun the script.
+Setup installs Claude Code and deploys the separate `claude-config` checkout
+before registering the notification hooks.
 Install any extra AUR applications or fonts, such as Enpass or Monaco, separately.
 
 Note: rtl88x2bu-dkms-git needed for USB WiFi adapter in Arch.
