@@ -251,6 +251,9 @@ exec --no-startup-id blueman-applet
 exec --no-startup-id nm-applet
 exec --no-startup-id dunst
 exec --no-startup-id handy --start-hidden
+# handy 0.10.1 made its X11 recording overlay resizable, so i3 tiles it; float it instead
+for_window [class="Handy" title="^Recording$"] floating enable, border none
+no_focus [class="Handy" title="^Recording$"]
 exec --no-startup-id picom
 exec --no-startup-id while true; do /usr/bin/gcalcli remind; sleep 300; done
 
