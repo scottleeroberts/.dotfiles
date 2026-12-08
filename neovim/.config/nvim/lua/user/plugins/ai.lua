@@ -62,6 +62,20 @@ return {
       cli = {
         default = "claude",
         picker = "snacks",
+        win = {
+          keys = {
+            -- At the right edge sidekick forwards a raw <c-l> to Claude, so
+            -- tmux never sees it. Delegate to vim-tmux-navigator instead.
+            nav_right = {
+              "<c-l>",
+              function()
+                require("lazy").load({ plugins = { "vim-tmux-navigator" } })
+                vim.cmd("TmuxNavigateRight")
+              end,
+              desc = "navigate to the right window or tmux pane",
+            },
+          },
+        },
         tools = {
           claude = { cmd = { "claude" }, env = { NVIM = false } },
           aider = { enabled = false },
