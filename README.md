@@ -24,43 +24,27 @@ bash setup-ubuntu.sh
 
 The installer also works from a checkout outside `~/.dotfiles`. With GNU Stow
 installed, preview the links and check for conflicts with
-`bash setup-ubuntu.sh --simulate`. If a path conflicts, back it up or merge it
-manually, then rerun. Setup leaves existing files and backups in place.
+`bash setup-ubuntu.sh --simulate`. Setup never moves or overwrites existing
+files: if Stow reports a conflict, it stops before installing anything else.
+Back up or merge the listed files, then rerun.
 
-To override the shared Git identity on a machine, set it in `~/.gitconfig.local`.
-
-```bash
-git config --file ~/.gitconfig.local user.name "Your Name"
-git config --file ~/.gitconfig.local user.email "you@example.com"
-```
-
-`git up` fetches remotes and fast-forwards branches with a configured upstream.
-Local branches with missing or divergent upstreams are preserved.
-
-Zsh offers the tmux session picker in local interactive terminals. Run
-`opentmux` to open it manually. Set `DOTFILES_AUTO_TMUX=0` in
-`~/.zshrc.local` to disable automatic launch, or set it to `1` to also
-offer the picker over interactive SSH.
-
-The script will:
-- Install system packages via APT (i3, rofi, dunst, fonts, etc.)
-- Install Homebrew and development tools (gh, tig, fzf, btop, etc.)
-- Set up version managers (bob for Neovim, mise for Ruby)
-- Configure Docker
+The script will, in order:
+- Install system packages via APT (i3, rofi, dunst, fonts including Lilex Nerd Font, etc.)
 - Deploy dotfiles via GNU Stow
-- Clone and deploy Claude Code configuration
+- Install Homebrew and development tools (gh, tig, fzf, btop, mise, Python 3.13, etc.)
+- Install Alacritty via snap
+- Install Node.js 24.x from NodeSource and Neovim via bob
+- Configure Docker
 - Set ZSH as default shell
+- Install Ruby via mise
+- Install Claude Code, deploy the `claude-config` checkout, and register the notification hooks
 
 ### Post-Installation
 
 1. **Log out and log back in** for group changes (Docker) to take effect
 2. Start a new terminal to load ZSH configuration
-3. Configure Claude Code:
-   ```bash
-   # Add API credentials
-   vim ~/.claude/.credentials.json
-
-   # Install plugins
+3. Run `claude` and sign in, then install plugins from inside Claude Code:
+   ```
    /plugin marketplace add https://github.com/EveryInc/compound-engineering-plugin
    /plugin marketplace add thedotmack/claude-mem
    /plugin install compound-engineering
@@ -121,25 +105,9 @@ Run `python3 ~/.local/share/claude-notifications/notifications.py --disable` to 
 An interruption without a Claude hook event can leave the working marker up
 until the next prompt, session exit, or pane closure.
 
-#### GTK Theme
-To install the Numix Solarized GTK theme:
-```bash
-source ~/.dotfiles/setup_steps/gtk.sh
-```
-
-#### Nerd Fonts
-For additional fonts with icon support, visit https://www.nerdfonts.com/ and install manually.
-
-### Notes
-
-- **USB WiFi Adapter (rtl88x2bu)**: Install `rtl88x2bu-dkms-git` if using USB WiFi on Arch-based systems
-- **Archived Packages**: See comments in `setup_steps/apt_packages.sh` for packages not installed by default (mosh, ncdu, weechat, etc.)
-
 ## Setup for Arch-based systems
 
-For Manjaro/Arch installations, see `setup-arch.sh` (formerly `setup`).
-
-These instructions are for a fresh Manjaro i3 edition install.
+These instructions are for a fresh Manjaro i3 edition install, using `setup-arch.sh`.
 
 Before running the below commands make sure you can clone from GitHub by adding your SSH key to your profile.
 
@@ -155,3 +123,20 @@ before registering the notification hooks.
 Install any extra AUR applications or fonts, such as Enpass or Monaco, separately.
 
 Note: rtl88x2bu-dkms-git needed for USB WiFi adapter in Arch.
+
+## Everyday use
+
+To override the shared Git identity on a machine, set it in `~/.gitconfig.local`.
+
+```bash
+git config --file ~/.gitconfig.local user.name "Your Name"
+git config --file ~/.gitconfig.local user.email "you@example.com"
+```
+
+`git up` fetches remotes and fast-forwards branches with a configured upstream.
+Local branches with missing or divergent upstreams are preserved.
+
+Zsh offers the tmux session picker in local interactive terminals. Run
+`opentmux` to open it manually. Set `DOTFILES_AUTO_TMUX=0` in
+`~/.zshrc.local` to disable automatic launch, or set it to `1` to also
+offer the picker over interactive SSH.
