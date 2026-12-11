@@ -1,5 +1,6 @@
 function opentmux() {
-  [[ -n "$TMUX" ]] && return 0
+  [[ -o interactive && -t 0 && -t 1 && -z "$TMUX" ]] || return 0
+  (( $+commands[tmux] )) || return 0
 
   if (( ! $+commands[fzf] )); then
     sh "$HOME/tmux.sh"

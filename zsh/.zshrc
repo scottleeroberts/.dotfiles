@@ -49,7 +49,6 @@ done
 unset highlighting_script
 
 [[ -f ~/.aliases ]] && source ~/.aliases
-[[ -f ~/.zshrc.local ]] &&  source ~/.zshrc.local
 
 if [ -f /home/linuxbrew/.linuxbrew/bin/brew ]; then
   eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
@@ -63,8 +62,6 @@ path=(${path:#$HOME/.rubies/*})
 if command -v mise >/dev/null 2>&1; then
   eval "$(mise activate zsh)"
 fi
-
-opentmux
 
 export PATH="$HOME/go/bin:$PATH"
 export PATH=~/.npm-global/bin:$PATH
@@ -100,4 +97,12 @@ if [[ -t 0 && -t 1 ]] && (( $+commands[fzf] )); then
     done
   fi
   unset fzf_init fzf_dir
+fi
+
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
+
+# Keep remote interactive shells in Zsh unless the user opts in.
+if [[ "${DOTFILES_AUTO_TMUX:-auto}" == 1 ||
+      ( "${DOTFILES_AUTO_TMUX:-auto}" == auto && -z "${SSH_CONNECTION:-}${SSH_TTY:-}" ) ]]; then
+  opentmux
 fi
