@@ -6,7 +6,7 @@ session="work"
 # WORK_RAILS_DIR and WORK_DOCKER_DIR are set outside this repo (e.g. ~/.zshenv.local)
 rails_dir="${WORK_RAILS_DIR:-$HOME}"
 devenv_dir="${WORK_DOCKER_DIR:-$HOME}"
-dotfiles_dir="$HOME/.dotfiles"
+dotfiles_dir="${DOTFILES:-$HOME/.dotfiles}"
 
 attach_session() {
   if [ -n "${TMUX:-}" ]; then

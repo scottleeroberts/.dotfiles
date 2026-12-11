@@ -69,8 +69,6 @@ fi
 
 opentmux
 
-export PATH="$HOME/.local/share/bob/nvim-bin:$PATH"
-export PATH="$HOME/.local/bin:$PATH"
 export PATH="$HOME/go/bin:$PATH"
 export PATH=~/.npm-global/bin:$PATH
 

@@ -1,10 +1,12 @@
-export DOTFILES=$HOME/.dotfiles
+# Stow links this file from the checkout, which may live anywhere.
+export DOTFILES=${DOTFILES:-${${(%):-%N}:A:h:h}}
 
 export EDITOR=nvim
 export BROWSER="chrome"
 
 export PATH="/usr/local/bin:/usr/local/sbin:/usr/local/mysql/bin:~/bin:~/scripts:/opt/local/sbin:$PATH"
-export PATH="$DOTFILES/bin:$PATH"
+typeset -U path
+path=("$HOME/.local/bin" "$HOME/.local/share/bob/nvim-bin" "$DOTFILES/bin" $path)
 
 export FZF_DEFAULT_COMMAND='rg --files --hidden --follow --glob "!.git/*"'
 export FZF_COMPLETION_TRIGGER=',,'
