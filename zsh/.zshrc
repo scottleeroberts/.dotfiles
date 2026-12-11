@@ -48,9 +48,6 @@ for highlighting_script in \
 done
 unset highlighting_script
 
-source ~/.fzf/shell/key-bindings.zsh
-source ~/.fzf/shell/completion.zsh
-
 [[ -f ~/.aliases ]] && source ~/.aliases
 [[ -f ~/.zshrc.local ]] &&  source ~/.zshrc.local
 
@@ -89,3 +86,18 @@ if [[ -r "$HOME/.local/bin/env" ]]; then
 fi
 
 alias claude-mem='/home/scott.roberts/.bun/bin/bun "/home/scott.roberts/.claude/plugins/marketplaces/thedotmack/plugin/scripts/worker-service.cjs"'
+
+if [[ -t 0 && -t 1 ]] && (( $+commands[fzf] )); then
+  if fzf_init=$(fzf --zsh 2>/dev/null); then
+    eval "$fzf_init"
+  else
+    for fzf_dir in ~/.fzf/shell /usr/share/doc/fzf/examples /usr/share/fzf; do
+      if [[ -r "$fzf_dir/key-bindings.zsh" && -r "$fzf_dir/completion.zsh" ]]; then
+        source "$fzf_dir/key-bindings.zsh"
+        source "$fzf_dir/completion.zsh"
+        break
+      fi
+    done
+  fi
+  unset fzf_init fzf_dir
+fi
