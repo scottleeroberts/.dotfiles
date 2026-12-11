@@ -1,8 +1,5 @@
-[include]
-  path = ~/.gitconfig.local
 [core]
   editor = nvim
-  excludesfile = ~/.dotfiles/git/.gitignore
 [color]
   ui = true
 [format]
@@ -37,8 +34,10 @@
   autosquash = true
 [merge]
   conflictstyle = diff3
+[init]
+  defaultBranch = develop
 [user]
   email = scott.lee.roberts@gmail.com
   name = Scott Roberts
-[init]
-  defaultBranch = develop
+[include]
+  path = ~/.gitconfig.local
