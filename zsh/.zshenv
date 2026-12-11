@@ -4,7 +4,7 @@ export DOTFILES=${DOTFILES:-${${(%):-%N}:A:h:h}}
 export EDITOR=nvim
 export BROWSER="chrome"
 
-export PATH="/usr/local/bin:/usr/local/sbin:/usr/local/mysql/bin:~/bin:~/scripts:/opt/local/sbin:$PATH"
+export PATH="/usr/local/bin:/usr/local/sbin:/usr/local/mysql/bin:$HOME/bin:$HOME/scripts:/opt/local/sbin:$PATH"
 typeset -U path
 path=("$HOME/.local/bin" "$HOME/.local/share/bob/nvim-bin" "$DOTFILES/bin" $path)
 
