@@ -24,7 +24,8 @@ alias rm="rm -v"
 
 alias :q="exit"
 
-alias ls="ls -lah ${colorflag}"
+# Claude Code scripts parse plain ls output, so keep ls bare there.
+[ -z "$CLAUDECODE" ] && alias ls="ls -lah ${colorflag}"
 alias la="ls -AF ${colorflag}"
 alias ll="ls -lFh ${colorflag}"
 alias lld="ls -l | grep ^d"
