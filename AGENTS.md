@@ -1,5 +1,9 @@
 # Agent instructions
 
+## README
+
+When a change alters what a setup script installs, the order it runs in, or a command, flag, file or path that `README.md` mentions, update `README.md` in the same commit. Point to the file that sets a version rather than copying the version number into the README.
+
 ## Commit messages
 
 Write every commit subject as `<area>: <summary>`:

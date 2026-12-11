@@ -31,9 +31,9 @@ Back up or merge the listed files, then rerun.
 The script will, in order:
 - Install system packages via APT (i3, rofi, dunst, fonts including Lilex Nerd Font, etc.)
 - Deploy dotfiles via GNU Stow
-- Install Homebrew and development tools (gh, tig, fzf, btop, mise, Python 3.13, etc.)
+- Install Homebrew and development tools (gh, tig, fzf, btop, mise, Python, etc.; see `setup_steps/homebrew.sh`)
 - Install Alacritty via snap
-- Install Node.js 24.x from NodeSource and Neovim via bob
+- Install Node.js from NodeSource and Neovim via bob (see `setup_steps/version_managers.sh`)
 - Configure Docker
 - Set ZSH as default shell
 - Install Ruby via mise
@@ -52,9 +52,9 @@ The script will, in order:
    ```
 4. Verify installations:
    ```bash
-   ruby --version    # Should show the project version or global Ruby 4.0.4
+   ruby --version    # Project version, or the global one in mise/.config/mise/config.toml
    nvim --version    # Should show latest stable
-   node --version    # Should show latest v24.x LTS
+   node --version    # NodeSource line set in setup_steps/version_managers.sh
    docker --version  # Should work without sudo
    claude --version  # Verify Claude Code
    ```
@@ -67,8 +67,8 @@ After running the setup script, verify:
 - [ ] Homebrew is installed: `brew --version`
 - [ ] Ruby via mise: `ruby --version`
 - [ ] Neovim (latest stable) via bob: `nvim --version`
-- [ ] Node v24.x LTS (latest): `node --version`
-- [ ] Python 3.13.x: `python3 --version`
+- [ ] Node from NodeSource: `node --version`
+- [ ] Python from Homebrew: `python3 --version`
 - [ ] Docker without sudo: `docker ps` (no permission error)
 - [ ] GitHub CLI: `gh --version`
 - [ ] Alacritty: `alacritty --version`
