@@ -39,5 +39,3 @@
 [user]
   email = scott.lee.roberts@gmail.com
   name = Scott Roberts
-[include]
-  path = ~/.gitconfig.local

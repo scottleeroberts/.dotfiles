@@ -76,7 +76,7 @@ After running the setup script, verify:
 - [ ] Dotfiles are stowed: `ls -la ~/ | grep "^l"` (check for symlinks)
 - [ ] Claude Code: `claude --version`
 - [ ] Claude config: `ls -la ~/.claude/skills`
-- [ ] Git configuration: `git config --show-origin --get user.name`
+- [ ] Git configuration: `git config user.email`
 
 ### Optional Components
 
@@ -125,13 +125,6 @@ Install any extra AUR applications or fonts, such as Enpass or Monaco, separatel
 Note: rtl88x2bu-dkms-git needed for USB WiFi adapter in Arch.
 
 ## Everyday use
-
-To override the shared Git identity on a machine, set it in `~/.gitconfig.local`.
-
-```bash
-git config --file ~/.gitconfig.local user.name "Your Name"
-git config --file ~/.gitconfig.local user.email "you@example.com"
-```
 
 `git up` fetches remotes and fast-forwards branches with a configured upstream.
 Local branches with missing or divergent upstreams are preserved.
