@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: bash stow_packages.sh STOW_DIR TARGET PACKAGE...
+# Usage: bash stow_packages.sh STOW_DIR TARGET [--simulate] PACKAGE...
 set -euo pipefail
 stow_dir=$(realpath -- "$1")
 target=$(realpath -- "$2")

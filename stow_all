@@ -2,12 +2,18 @@
 # Deploy the packages together so Stow checks every conflict before linking.
 (
   set -euo pipefail
-  dotfiles=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+  dotfiles=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+  options=()
+  if [[ "${1:-}" == --simulate && $# -eq 1 ]]; then
+    options=(--simulate)
+  elif (( $# )); then
+    echo "Usage: bash stow_all [--simulate]" >&2
+    exit 2
+  fi
   modules=(alacritty claude-notifications picom dunst fonts gem git i3 ignore mise
            neovim readline rofi tmux urlview xmodmap xprofile zsh)
   for optional in ctags less redshift reek tmate; do
     if [[ -d "$dotfiles/$optional" ]]; then modules+=("$optional"); fi
   done
-  bash "$dotfiles/setup_steps/stow_packages.sh" "$dotfiles" "$HOME" "${modules[@]}"
-  echo "Dotfiles stowed successfully"
+  bash "$dotfiles/setup_steps/stow_packages.sh" "$dotfiles" "$HOME" "${options[@]}" "${modules[@]}"
 )

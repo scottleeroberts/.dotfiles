@@ -22,6 +22,26 @@ cd ~/.dotfiles
 bash setup-ubuntu.sh
 ```
 
+The installer also works from a checkout outside `~/.dotfiles`. With GNU Stow
+installed, preview the links and check for conflicts with
+`bash setup-ubuntu.sh --simulate`. If a path conflicts, back it up or merge it
+manually, then rerun. Setup leaves existing files and backups in place.
+
+To override the shared Git identity on a machine, set it in `~/.gitconfig.local`.
+
+```bash
+git config --file ~/.gitconfig.local user.name "Your Name"
+git config --file ~/.gitconfig.local user.email "you@example.com"
+```
+
+`git up` fetches remotes and fast-forwards branches with a configured upstream.
+Local branches with missing or divergent upstreams are preserved.
+
+Zsh offers the tmux session picker in local interactive terminals. Run
+`opentmux` to open it manually. Set `DOTFILES_AUTO_TMUX=0` in
+`~/.zshrc.local` to disable automatic launch, or set it to `1` to also
+offer the picker over interactive SSH.
+
 The script will:
 - Install system packages via APT (i3, rofi, dunst, fonts, etc.)
 - Install Homebrew and development tools (gh, tig, fzf, btop, etc.)
@@ -72,7 +92,7 @@ After running the setup script, verify:
 - [ ] Dotfiles are stowed: `ls -la ~/ | grep "^l"` (check for symlinks)
 - [ ] Claude Code: `claude --version`
 - [ ] Claude config: `ls -la ~/.claude/skills`
-- [ ] Git configuration: `git config --global user.name`
+- [ ] Git configuration: `git config --show-origin --get user.name`
 
 ### Optional Components
 

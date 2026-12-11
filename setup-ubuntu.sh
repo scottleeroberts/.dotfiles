@@ -1,10 +1,18 @@
 #!/bin/bash
 # Ubuntu i3 Installation Script
-# Last updated: 2026-02-10
-# Target: Fresh Ubuntu installation
+# Target: Ubuntu 24.04 desktop
 
 # Exit on error, but allow individual steps to handle their own errors
 set -e
+dotfiles=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+
+if [[ "${1:-}" == --simulate && $# -eq 1 ]]; then
+  exec bash "$dotfiles/stow_all" --simulate
+fi
+if (( $# )); then
+  echo "Usage: bash setup-ubuntu.sh [--simulate]" >&2
+  exit 2
+fi
 
 # Detect if running in Docker
 if [ -f /.dockerenv ]; then
@@ -19,28 +27,25 @@ echo "  Ubuntu i3 Dotfiles Installation"
 echo "========================================"
 echo ""
 
-# Create directory structure
+preflight_done=false
+if command -v stow >/dev/null 2>&1; then
+  bash "$dotfiles/stow_all" --simulate
+  preflight_done=true
+fi
+
+# Refresh APT metadata without upgrading unrelated packages.
+echo ""
+echo "Refreshing APT package lists..."
+sudo apt update
+
+if ! "$preflight_done"; then
+  sudo apt install -y stow
+  bash "$dotfiles/stow_all" --simulate
+fi
+bash "$dotfiles/setup_steps/apt_packages.sh"
+
 echo "Creating directory structure..."
 mkdir -p ~/opt ~/src ~/.local/share ~/.local/bin
-
-# Backup existing configs (if they exist)
-echo "Backing up existing configurations..."
-for file in ~/.Xresources ~/.gtkrc-2.0; do
-  [ -f "$file" ] && mv "$file" "$file.original" && echo "  Backed up $file"
-done
-for dir in ~/.config/gtk-3.0 ~/.config/dunst ~/.config/picom.conf; do
-  [ -e "$dir" ] && mv "$dir" "$dir.original" && echo "  Backed up $dir"
-done
-
-# Update system
-echo ""
-echo "Updating system packages..."
-sudo apt update && sudo apt upgrade -y
-
-# Install base dependencies
-echo ""
-echo "Installing base dependencies..."
-sudo apt install -y git curl build-essential stow
 
 # Deploy dotfiles before setup steps consume their configuration
 echo ""
@@ -48,7 +53,7 @@ echo "========================================"
 echo "  Deploying Dotfiles"
 echo "========================================"
 echo ""
-source ~/.dotfiles/stow_all
+bash "$dotfiles/stow_all"
 
 # Execute installation steps
 echo ""
@@ -57,28 +62,25 @@ echo "  Installing System Components"
 echo "========================================"
 echo ""
 
-source ~/.dotfiles/setup_steps/apt_packages.sh || echo "Warning: APT packages step had issues"
+source "$dotfiles/setup_steps/homebrew.sh" || echo "Warning: Homebrew step had issues"
 echo ""
 
-source ~/.dotfiles/setup_steps/homebrew.sh || echo "Warning: Homebrew step had issues"
+source "$dotfiles/setup_steps/snap_packages.sh" || echo "Warning: Snap packages step had issues"
 echo ""
 
-source ~/.dotfiles/setup_steps/snap_packages.sh || echo "Warning: Snap packages step had issues"
+source "$dotfiles/setup_steps/version_managers.sh" || echo "Warning: Version managers step had issues"
 echo ""
 
-source ~/.dotfiles/setup_steps/version_managers.sh || echo "Warning: Version managers step had issues"
+source "$dotfiles/setup_steps/docker_setup.sh" || echo "Warning: Docker setup step had issues"
 echo ""
 
-source ~/.dotfiles/setup_steps/docker_setup.sh || echo "Warning: Docker setup step had issues"
+source "$dotfiles/setup_steps/shell.sh" || echo "Warning: Shell setup step had issues"
 echo ""
 
-source ~/.dotfiles/setup_steps/shell.sh || echo "Warning: Shell setup step had issues"
+source "$dotfiles/setup_steps/ruby.sh" || echo "Warning: Ruby setup step had issues"
 echo ""
 
-source ~/.dotfiles/setup_steps/ruby.sh || echo "Warning: Ruby setup step had issues"
-echo ""
-
-if bash ~/.dotfiles/setup_steps/claude_config.sh; then
+if bash "$dotfiles/setup_steps/claude_config.sh"; then
   python3 ~/.local/share/claude-notifications/notifications.py --install || echo "Warning: Claude notification setup had issues"
 else
   echo "Warning: Claude config setup failed. Resolve the reported issue before installing notification hooks."
@@ -86,11 +88,11 @@ fi
 echo ""
 
 # Optional components (commented by default)
-# source ~/.dotfiles/setup_steps/gtk.sh
+# source "$dotfiles/setup_steps/gtk.sh"
 
 echo ""
 echo "========================================"
-echo "  Installation Complete!"
+echo "  APT packages and dotfiles installed"
 echo "========================================"
 echo ""
 echo "Next steps:"

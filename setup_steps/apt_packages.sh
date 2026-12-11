@@ -1,10 +1,21 @@
 #!/bin/bash
 # APT package installation for Ubuntu
+set -eu
+
+install_group() {
+  local group=$1
+  shift
+  sudo apt install -y "$@" || {
+    local status=$?
+    printf 'APT install failed for %s (exit %s): %s\n' "$group" "$status" "$*" >&2
+    exit "$status"
+  }
+}
 
 echo "Installing APT packages..."
 
 # Core system tools
-sudo apt install -y \
+install_group "core tools" \
   build-essential \
   git \
   curl \
@@ -20,7 +31,7 @@ sudo apt install -y \
   xsel
 
 # i3 window manager and utilities
-sudo apt install -y \
+install_group "i3 desktop" \
   i3 \
   i3blocks \
   i3lock \
@@ -33,23 +44,23 @@ sudo apt install -y \
   arandr
 
 # Audio/Video
-sudo apt install -y \
+install_group "audio/video" \
   pavucontrol \
   alsa-utils
 
 # Desktop applications
-sudo apt install -y \
+install_group "desktop applications" \
   firefox \
   evince \
   nemo
 
 # Development tools
-sudo apt install -y \
+install_group "development tools" \
   aspell \
   aspell-en
 
 # Fonts
-sudo apt install -y \
+install_group "fonts" \
   fonts-dejavu-core \
   fonts-dejavu-mono \
   fonts-liberation \
@@ -62,9 +73,9 @@ sudo apt install -y \
 echo "Installing Lilex Nerd Font..."
 mkdir -p ~/.local/share/fonts/lilex
 LILEX_ZIP=$(mktemp)
-curl -sL -o "$LILEX_ZIP" "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Lilex.zip"
+trap 'rm -f -- "$LILEX_ZIP"' EXIT
+curl -fsSL -o "$LILEX_ZIP" "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Lilex.zip"
 unzip -o "$LILEX_ZIP" 'LilexNerdFontMono-*' -d ~/.local/share/fonts/lilex/
-rm -f "$LILEX_ZIP"
 
 # Font cache rebuild
 fc-cache -f -v
