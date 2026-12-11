@@ -45,11 +45,11 @@ vim.api.nvim_create_autocmd("BufReadPost", {
 })
 
 -- ============================================================================
--- Highlight on Yank
+-- Highlight on Yank and Put
 -- ============================================================================
--- Briefly highlight yanked text to provide visual feedback about what was
--- copied. The highlight lasts for 250ms.
-vim.api.nvim_create_autocmd("TextYankPost", {
+-- Briefly highlight yanked or pasted text to provide visual feedback about
+-- what was copied or inserted. The highlight lasts for 250ms.
+vim.api.nvim_create_autocmd({ "TextYankPost", "TextPutPost" }, {
   pattern = "*",
   callback = function()
     vim.hl.hl_op({
@@ -58,7 +58,7 @@ vim.api.nvim_create_autocmd("TextYankPost", {
       on_visual = true,
     })
   end,
-  desc = "Highlight yanked text briefly",
+  desc = "Highlight yanked or pasted text briefly",
 })
 
 -- ============================================================================
