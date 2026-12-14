@@ -11,7 +11,7 @@
     exit 2
   fi
   modules=(alacritty claude-notifications picom dunst fonts gem git i3 ignore mise
-           neovim readline rofi tmux urlview xmodmap xprofile zsh)
+           neovim readline rex rofi tmux urlview xmodmap xprofile zsh)
   for optional in ctags less redshift reek tmate; do
     if [[ -d "$dotfiles/$optional" ]]; then modules+=("$optional"); fi
   done

@@ -15,7 +15,7 @@ font pango: Monaco 16
 floating_modifier $mod
 
 # start a terminal
-bindsym $mod+Return exec alacritty
+bindsym $mod+Return exec --no-startup-id ~/.local/bin/rex-desktop
 
 # kill focused window
 bindsym $mod+q kill

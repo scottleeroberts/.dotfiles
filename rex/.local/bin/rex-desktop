@@ -1,0 +1,37 @@
+#!/bin/sh
+set -eu
+umask 077
+
+export PATH="$HOME/.local/bin:$PATH"
+unset REX_SERVER REX_CLIENT REX_BLOCK REX_SESSION TMUX TMUX_PANE
+runtime_dir=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+endpoint="unix://$runtime_dir/rex/server.sock"
+rex_config="$HOME/.config/rex"
+rune_config="${XDG_CONFIG_HOME:-$HOME/.config}/rex-rune"
+
+(
+  flock 9
+  mkdir -p "$rune_config"
+  if [ ! -e "$rune_config/workspace.json" ]; then
+    python3 - "$rex_config/rune-defaults.json" "$rune_config/workspace.json" "$endpoint" <<'PYTHON'
+import json
+import sys
+from pathlib import Path
+
+defaults, workspace, endpoint = sys.argv[1:]
+settings = json.loads(Path(defaults).read_text())
+settings["hosts"] = [{"label": "Local", "endpoint": endpoint}]
+with Path(workspace).open("x") as output:
+    json.dump(settings, output, indent=2)
+    output.write("\n")
+PYTHON
+  fi
+  mkdir -p "$runtime_dir/rex"
+  REX_TERM=xterm-rex rex -S "$endpoint" server start --config "$rex_config/init.lua" >/dev/null 9>&-
+  sessions=$(rex --autostart=false -S "$endpoint" session ls --quiet)
+  if [ -z "$sessions" ]; then
+    rex --autostart=false -S "$endpoint" session new work --cwd "$HOME" >/dev/null
+  fi
+) 9>"$runtime_dir/rex-desktop.lock"
+
+exec rex-rune "$@"

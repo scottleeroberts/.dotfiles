@@ -54,6 +54,22 @@ install_group "desktop applications" \
   evince \
   nemo
 
+# Rex Rune runtime.
+install_group "Rex Rune" \
+  ca-certificates \
+  fontconfig \
+  libegl1 \
+  libgl1 \
+  libvulkan1 \
+  libwayland-cursor0 \
+  libwayland-egl1 \
+  libx11-xcb1 \
+  libxcb-shape0 \
+  libxcb-xfixes0 \
+  libxkbcommon-x11-0 \
+  ncurses-bin \
+  xdg-utils
+
 # Development tools
 install_group "development tools" \
   aspell \
@@ -69,7 +85,7 @@ install_group "fonts" \
   fonts-noto-color-emoji \
   fonts-ubuntu
 
-# Lilex Nerd Font (used by Alacritty)
+# Lilex Nerd Font (used by Rex Rune and Alacritty)
 echo "Installing Lilex Nerd Font..."
 mkdir -p ~/.local/share/fonts/lilex
 LILEX_ZIP=$(mktemp)

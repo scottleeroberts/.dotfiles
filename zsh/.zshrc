@@ -18,6 +18,13 @@ autoload -z edit-command-line
 zle -N edit-command-line
 bindkey -v
 
+if [[ -n "${REX_BLOCK:-}" ]]; then
+  bindkey -M viins '^?' backward-delete-char
+  bindkey -M viins '^H' backward-delete-char
+  bindkey -M vicmd '^?' backward-delete-char
+  bindkey -M vicmd '^H' backward-delete-char
+fi
+
 # Ensure we always start in insert mode
 function zle-line-init {
     zle -K viins
@@ -63,6 +70,15 @@ if command -v mise >/dev/null 2>&1; then
   eval "$(mise activate zsh)"
 fi
 
+# Disable terminal suspend and ignore Ctrl+Z at the zsh prompt.
+if [[ -o interactive ]]; then
+  [[ -t 0 ]] && stty susp undef
+  function ignore-ctrl-z { true; }
+  zle -N ignore-ctrl-z
+  bindkey -M viins '^Z' ignore-ctrl-z
+  bindkey -M vicmd '^Z' ignore-ctrl-z
+fi
+
 export PATH="$HOME/go/bin:$PATH"
 export PATH=~/.npm-global/bin:$PATH
 
@@ -101,8 +117,7 @@ fi
 
 [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
 
-# Keep remote interactive shells in Zsh unless the user opts in.
-if [[ "${DOTFILES_AUTO_TMUX:-auto}" == 1 ||
-      ( "${DOTFILES_AUTO_TMUX:-auto}" == auto && -z "${SSH_CONNECTION:-}${SSH_TTY:-}" ) ]]; then
+# Start tmux only when the user opts in and the shell is outside Rex.
+if [[ "${DOTFILES_AUTO_TMUX:-0}" == 1 && -z "${REX_BLOCK:-}" ]]; then
   opentmux
 fi

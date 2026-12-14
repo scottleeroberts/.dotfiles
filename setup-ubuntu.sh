@@ -47,6 +47,8 @@ bash "$dotfiles/setup_steps/apt_packages.sh"
 echo "Creating directory structure..."
 mkdir -p ~/opt ~/src ~/.local/share ~/.local/bin
 
+bash "$dotfiles/setup_steps/rex.sh"
+
 # Deploy dotfiles before setup steps consume their configuration
 echo ""
 echo "========================================"
@@ -107,4 +109,6 @@ echo "  nvim --version    # Should show latest stable"
 echo "  node --version    # NodeSource line set in setup_steps/version_managers.sh"
 echo "  docker ps         # Should work without sudo"
 echo "  claude --version  # Verify Claude Code"
+echo "  rex version"
+echo "  rex-rune --version"
 echo ""

@@ -30,6 +30,7 @@ Back up or merge the listed files, then rerun.
 
 The script will, in order:
 - Install system packages via APT (i3, rofi, dunst, fonts including Lilex Nerd Font, etc.)
+- Install Rex, Rex Rune, and the Rex navigator for Neovim
 - Deploy dotfiles via GNU Stow
 - Install Homebrew and development tools (gh, tig, fzf, btop, mise, Python, etc.; see `setup_steps/homebrew.sh`)
 - Install Alacritty via snap
@@ -57,6 +58,8 @@ The script will, in order:
    node --version    # NodeSource line set in setup_steps/version_managers.sh
    docker --version  # Should work without sudo
    claude --version  # Verify Claude Code
+   rex version
+   rex-rune --version
    ```
 
 ### Validation Checklist
@@ -71,6 +74,7 @@ After running the setup script, verify:
 - [ ] Python from Homebrew: `python3 --version`
 - [ ] Docker without sudo: `docker ps` (no permission error)
 - [ ] GitHub CLI: `gh --version`
+- [ ] Rex Rune opens with **Super+Enter**, and your regular Zsh prompt and aliases load in its panes
 - [ ] Alacritty: `alacritty --version`
 - [ ] i3 is running: `i3 --version`
 - [ ] Dotfiles are stowed: `ls -la ~/ | grep "^l"` (check for symlinks)
@@ -117,9 +121,11 @@ cd ~/.dotfiles
 bash setup-arch.sh
 ```
 
-If Stow reports conflicts, back up the listed files and rerun the script.
-Setup installs Claude Code and deploys the separate `claude-config` checkout
-before registering the notification hooks.
+Use `bash setup-arch.sh --simulate` with Stow installed to preview links
+without running the installer. If Stow reports conflicts, back up or merge
+the listed files and rerun the script. Setup installs Rex and Rex Rune
+before deploying dotfiles. It also installs Claude Code and deploys the
+separate `claude-config` checkout before registering the notification hooks.
 Install any extra AUR applications or fonts, such as Enpass or Monaco, separately.
 
 Note: rtl88x2bu-dkms-git needed for USB WiFi adapter in Arch.
@@ -129,7 +135,29 @@ Note: rtl88x2bu-dkms-git needed for USB WiFi adapter in Arch.
 `git up` fetches remotes and fast-forwards branches with a configured upstream.
 Local branches with missing or divergent upstreams are preserved.
 
-Zsh offers the tmux session picker in local interactive terminals. Run
-`opentmux` to open it manually. Set `DOTFILES_AUTO_TMUX=0` in
-`~/.zshrc.local` to disable automatic launch, or set it to `1` to also
-offer the picker over interactive SSH.
+### Rex Rune
+
+**Super+Enter** opens Rex Rune. The launcher starts your personal Rex server
+on demand and returns to the last session. Rune creates its preferences
+from `~/.config/rex/rune-defaults.json` on first launch and saves subsequent
+changes to `~/.config/rex-rune/workspace.json`.
+
+Rex panes use your regular Zsh startup files, including the Filthy prompt,
+Git aliases, and `wd`. In Rune, press **Ctrl+Space**, then **s** to switch
+sessions, or **Ctrl+Shift+N** to create one. In Neovim, **Ctrl+h/j/k/l**
+moves through splits and continues into the adjacent Rex pane at the edge.
+
+Run `opentmux` when you want the tmux session picker. To opt into automatic
+tmux launch from other terminals, set `DOTFILES_AUTO_TMUX=1` in
+`~/.zshrc.local`.
+
+For an existing dotfiles installation, deploy just the Rex package from
+the checkout. The pins for Rex, Rune and the navigator are in
+[`setup_steps/rex.sh`](setup_steps/rex.sh).
+
+```bash
+bash setup_steps/stow_packages.sh "$PWD" "$HOME" --simulate rex
+bash setup_steps/rex.sh
+bash setup_steps/stow_packages.sh "$PWD" "$HOME" rex
+i3-msg reload
+```

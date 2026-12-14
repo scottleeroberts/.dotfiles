@@ -1,0 +1,9 @@
+{
+  "font_family": "Lilex Nerd Font Mono",
+  "font_size": 18.0,
+  "font_size_unit": "pt",
+  "generated_titles": true,
+  "interface": {
+    "tab_numbers": true
+  }
+}

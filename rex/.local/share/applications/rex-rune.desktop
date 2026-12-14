@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Rex Rune
+Comment=Open your Rex terminal sessions
+Exec=rex-desktop
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+StartupWMClass=dev.shuv.rex-rune
