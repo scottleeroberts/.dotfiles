@@ -1,4 +1,5 @@
 -- AI assistant plugins
+local navigation = require("user.utils.navigation")
 
 -- Ensure a session for the given tool exists and is focused, bypassing sidekick's picker.
 local function ensure_tool_visible(tool_name)
@@ -63,16 +64,15 @@ return {
         default = "claude",
         picker = "snacks",
         win = {
+          nav = navigation.move,
           keys = {
-            -- At the right edge sidekick forwards a raw <c-l> to Claude, so
-            -- tmux never sees it. Delegate to vim-tmux-navigator instead.
+            -- Let the navigator handle the right edge instead of sending Ctrl+l to the CLI.
             nav_right = {
               "<c-l>",
               function()
-                require("lazy").load({ plugins = { "vim-tmux-navigator" } })
-                vim.cmd("TmuxNavigateRight")
+                navigation.move("l")
               end,
-              desc = "navigate to the right window or tmux pane",
+              desc = "Go to window or pane right",
             },
           },
         },
