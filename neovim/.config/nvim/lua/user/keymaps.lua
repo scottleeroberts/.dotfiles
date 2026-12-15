@@ -53,6 +53,12 @@ keymap("v", "K", ":m '<-2<CR>gv=gv", { noremap = true, desc = "Move selection up
 -- ============================================================================
 keymap("t", "jj", "<C-\\><C-n>", { noremap = true, desc = "Exit terminal mode" })
 
+local runner = require("user.utils.runner")
+keymap("n", "<leader>vp", runner.prompt, { desc = "Run terminal command" })
+keymap("n", "<leader>vl", runner.run_last, { desc = "Run last terminal command" })
+keymap("n", "<leader>vi", runner.inspect, { desc = "Inspect terminal output" })
+keymap("n", "<leader>vz", runner.zoom, { desc = "Zoom terminal output" })
+
 -- ============================================================================
 -- Window Resizing
 -- ============================================================================

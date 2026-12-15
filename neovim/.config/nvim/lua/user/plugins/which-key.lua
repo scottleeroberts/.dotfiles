@@ -12,7 +12,7 @@ return {
         { "<leader>l", group = "LSP" },
         { "<leader>m", group = "Migrations" },
         { "<leader>r", group = "Run Tests" },
-        { "<leader>v", group = "Vimux" },
+        { "<leader>v", group = "Terminal Runner" },
       },
     },
   },

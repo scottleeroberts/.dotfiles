@@ -1,4 +1,5 @@
-TESTS_LAST_COMMAND = ""
+local runner = require("user.utils.runner")
+local last_test
 
 local function get_line_content(n)
   local l = vim.api.nvim_buf_get_lines(0, n - 1, n, false)
@@ -55,14 +56,16 @@ local function find_go_test_name()
   return nil
 end
 
-local function run_in_split(command)
-  TESTS_LAST_COMMAND = command
-  vim.cmd('silent !run_in_split ' .. command)
+local function run_test(command)
+  local cwd = vim.fn.getcwd()
+  if runner.run(command, cwd) then
+    last_test = { command = command, cwd = cwd }
+  end
 end
 
 local go = {
   run_all = function()
-    run_in_split("go test ./...")
+    run_test("go test ./...")
   end,
   run_file = function()
     local filename = get_filename()
@@ -74,7 +77,7 @@ local go = {
       directory = directory:sub(1, #directory - 1)
     end
 
-    run_in_split('"go test -v ./' .. directory .. '"')
+    run_test("go test -v " .. vim.fn.shellescape("./" .. directory))
   end,
   run_nearest = function()
     local filename = get_filename()
@@ -88,40 +91,44 @@ local go = {
 
     local test_name = find_go_test_name()
 
+    local command = "go test -v " .. vim.fn.shellescape("./" .. directory)
     if test_name then
-      run_in_split('"go test -v ./' .. directory .. ' -run ' .. test_name .. '"')
-    else
-      run_in_split('"go test -v ./' .. directory .. '"')
+      command = command .. " -run " .. vim.fn.shellescape(test_name)
     end
+    run_test(command)
   end,
 }
 
 local js = {
   run_all = function()
-    run_in_split('yarn test')
+    run_test('yarn test')
   end,
   run_file = function()
     local filename = get_filename()
-    run_in_split('"yarn test ./' .. filename .. '"')
+    run_test("yarn test " .. vim.fn.shellescape("./" .. filename))
   end,
 }
 
 local rspec = {
   run_all = function()
-    run_in_split("bundle exec rspec")
+    run_test("bundle exec rspec")
   end,
   run_file = function()
     local filename = remove_until(ensure_spec(get_filename()), "spec")
-    run_in_split('"bundle exec rspec -f doc ./' .. filename .. '"')
+    run_test("bundle exec rspec -f doc " .. vim.fn.shellescape("./" .. filename))
   end,
   run_nearest = function()
     local filename = remove_until(ensure_spec(get_filename()), "spec")
-    run_in_split('"bundle exec rspec -f doc ./' .. filename .. ':' .. get_line_number() .. '"')
+    run_test("bundle exec rspec -f doc " .. vim.fn.shellescape("./" .. filename .. ":" .. get_line_number()))
   end,
 }
 
 local function run_last()
-  run_in_split(TESTS_LAST_COMMAND)
+  if not last_test then
+    vim.notify("No previous test command", vim.log.levels.INFO)
+    return
+  end
+  runner.run(last_test.command, last_test.cwd)
 end
 
 return {
