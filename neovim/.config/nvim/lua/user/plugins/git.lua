@@ -1,4 +1,36 @@
 -- Git integration plugins
+vim.keymap.set("n", "<leader>gb", function()
+  local file = vim.api.nvim_buf_get_name(0)
+  if vim.bo.buftype ~= "" or file == "" then
+    vim.notify("Open a Git-tracked file to view blame", vim.log.levels.WARN)
+    return
+  end
+  if vim.fn.executable("tig") ~= 1 then
+    vim.notify("tig is missing from PATH", vim.log.levels.ERROR)
+    return
+  end
+
+  local line = vim.api.nvim_win_get_cursor(0)[1]
+  vim.cmd("botright vnew")
+  local buffer = vim.api.nvim_get_current_buf()
+  vim.bo[buffer].bufhidden = "wipe"
+  local job = vim.fn.jobstart({ "tig", "blame", "-CCC", "+" .. line, "--", vim.fs.basename(file) }, {
+    cwd = vim.fs.dirname(file),
+    term = true,
+    on_exit = vim.schedule_wrap(function(_, status)
+      if status == 0 and vim.api.nvim_buf_is_valid(buffer) then
+        vim.api.nvim_buf_delete(buffer, { force = true })
+      end
+    end),
+  })
+  if job <= 0 then
+    vim.api.nvim_buf_delete(buffer, { force = true })
+    vim.notify("Could not start tig", vim.log.levels.ERROR)
+    return
+  end
+  vim.cmd("startinsert")
+end, { desc = "Git Blame" })
+
 return {
   {
     "lewis6991/gitsigns.nvim",
@@ -6,12 +38,6 @@ return {
     config = function()
       require("user.config.gitsigns")
     end,
-  },
-  {
-    "kthibodeaux/tig.vim",
-    keys = {
-      { "<leader>gb", "<Plug>TigBlame", desc = "Git Blame" },
-    },
   },
   {
     "rhysd/committia.vim",
