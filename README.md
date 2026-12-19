@@ -80,6 +80,25 @@ After running the setup script, verify:
 
 ### Optional Components
 
+#### Handy dictation on Linux
+
+The Ubuntu and Arch setup scripts stow Handy's `settings_store.json` under
+`~/.local/share/com.pais.handy/`. Install Handy separately. Download your speech
+model in Handy after installing it on a new machine.
+
+If Handy already created a settings file, quit Handy from the tray and back up
+that file before stowing. From the dotfiles checkout, run:
+
+```bash
+mv -i ~/.local/share/com.pais.handy/settings_store.json \
+  ~/.local/share/com.pais.handy/settings_store.json.backup
+bash setup_steps/stow_packages.sh "$PWD" "$HOME" --no-folding handy
+```
+
+Handy writes settings changes through the symlink into the checkout. Keep API
+keys out of the tracked settings file. Models and recording history stay in
+Handy's local data directory.
+
 #### Claude Code notifications in tmux on Linux
 
 The Ubuntu and Arch setup scripts stow the notification script and register its Claude hooks.
