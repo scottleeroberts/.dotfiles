@@ -6,7 +6,7 @@ mkdir -p "$HOME/opt" "$HOME/src" "$HOME/.local/share"
 export PATH="$HOME/.local/bin:$PATH"
 
 sudo pacman -Syu --needed \
-  alacritty aspell-en chromium ctags curl docker docker-compose dunst evince \
+  alacritty aspell-en chromium curl docker docker-compose dunst evince \
   fd feh firefox gammastep git i3-wm i3blocks libnotify make mise mosh ncdu nemo \
   neovim nodejs openssh pavucontrol python python-pynvim python-websocket-client \
   ripgrep rofi ruby scrot signal-desktop speedtest-cli stow tig tmate tmux \

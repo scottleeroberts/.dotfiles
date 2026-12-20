@@ -13,7 +13,7 @@
   fi
   modules=(alacritty claude-notifications picom dunst fonts gem git handy i3 ignore mise
            neovim readline rofi tmux urlview xmodmap xprofile zsh)
-  for optional in ctags less redshift reek tmate; do
+  for optional in less redshift reek tmate; do
     if [[ -d "$dotfiles/$optional" ]]; then modules+=("$optional"); fi
   done
   bash "$dotfiles/setup_steps/stow_packages.sh" "$dotfiles" "$HOME" "${options[@]}" "${modules[@]}"
