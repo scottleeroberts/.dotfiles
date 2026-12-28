@@ -7,7 +7,7 @@ read -r state < "$battery_path/status"
 [[ "$power" =~ ^[0-9]+$ ]] || exit 0
 
 if [[ "$state" == Charging ]]; then
-  icon=
+  icon=󰢟
 elif (( power >= 90 )); then
   icon=
 elif (( power >= 65 )); then
