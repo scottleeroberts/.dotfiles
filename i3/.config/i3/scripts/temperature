@@ -8,15 +8,19 @@ if [ -z "$SENSORS_CMD" ]; then
   exit 0
 fi
 
-TEMP_OUTPUT=$($SENSORS_CMD | grep "${TEMP_DEVICE}")
+SENSORS_OUTPUT=$($SENSORS_CMD)
+TEMP_OUTPUT=$(grep "${TEMP_DEVICE}" <<< "$SENSORS_OUTPUT")
+
+# "CPU" matches nothing on Intel (coretemp) machines; use the package sensor
+if [ -z "$TEMP_OUTPUT" ] && [ "$TEMP_DEVICE" = "CPU" ]; then
+  TEMP_OUTPUT=$(grep "^Package id 0" <<< "$SENSORS_OUTPUT")
+fi
 
 # Exit if no temperature data found
 if [ -z "$TEMP_OUTPUT" ]; then
   echo "N/A"
   exit 0
 fi
-
-IS_URGENT=0
 
 TOTAL_TEMP=0
 TOTAL_COUNT=0
@@ -28,13 +32,21 @@ done <<< "$(echo -e "$TEMP_OUTPUT")"
 
 AVERAGE_TEMP=$(echo "scale=0;${TOTAL_TEMP}/${TOTAL_COUNT}" | /usr/bin/bc -l)
 
-if [[ "${TOTAL_COUNT}" -gt 1 ]]; then
-  AVERAGE_TEMP="${AVERAGE_TEMP}"
+if ! [[ "$AVERAGE_TEMP" =~ ^-?[0-9]+$ ]]; then
+  echo "N/A"
+  exit 0
 fi
 
-echo "${AVERAGE_TEMP}°C"
-echo ""
-
-if [[ "${IS_URGENT}" -eq 1 ]]; then
+if (( AVERAGE_TEMP >= 100 )); then
+  printf '󰔏 %s°C\n' "$AVERAGE_TEMP"
   exit 33
+elif (( AVERAGE_TEMP >= 95 )); then
+  color='#EB6F92'
+elif (( AVERAGE_TEMP >= 84 )); then
+  color='#F6C177'
+else
+  printf '<span foreground="#9CCFD8">󰔏</span> %s°C\n' "$AVERAGE_TEMP"
+  exit 0
 fi
+
+printf '<span foreground="%s">󰔏 %s°C</span>\n' "$color" "$AVERAGE_TEMP"

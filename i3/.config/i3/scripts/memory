@@ -3,13 +3,13 @@
 IFS=';' read -r source display <<< "${BLOCK_INSTANCE:-mem;free}"
 
 case "$source" in
-  mem)  total_key=MemTotal; available_key=MemAvailable; urgent=90 ;;
-  swap) total_key=SwapTotal; available_key=SwapFree; urgent=50 ;;
+  mem)  total_key=MemTotal; available_key=MemAvailable; warn=80; danger=90 ;;
+  swap) total_key=SwapTotal; available_key=SwapFree; warn=50; danger=75 ;;
   *) exit 0 ;;
 esac
 
 awk -v total_key="$total_key:" -v available_key="$available_key:" \
-    -v display="${display:-free}" -v urgent="$urgent" '
+    -v display="${display:-free}" -v warn="$warn" -v danger="$danger" '
   $1 == total_key { total = $2 }
   $1 == available_key { available = $2; found = 1 }
   END {
@@ -29,8 +29,10 @@ awk -v total_key="$total_key:" -v available_key="$available_key:" \
       else if (value >= 1024) row = sprintf("%.1fM", value / 1024)
       else row = sprintf("%dK", value)
     }
+    if (percent >= danger) row = "<span foreground=\"#EB6F92\"> " row "</span>"
+    else if (percent >= warn) row = "<span foreground=\"#F6C177\"> " row "</span>"
+    else row = "<span foreground=\"#9CCFD8\"></span> " row
     print row
     print row
-    if (percent > urgent) exit 33
   }
 ' /proc/meminfo

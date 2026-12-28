@@ -20,8 +20,22 @@ else
   icon=
 fi
 
-colored_icon=$(printf '<span foreground="#7AA2F7">%s</span>' "$icon")
-printf '%s %s%%\n%s\n' "$colored_icon" "$power" "$colored_icon"
-if [[ "$state" == Discharging ]] && (( power <= 10 )); then
-  exit 33
+color=""
+if [[ "$state" == Discharging ]]; then
+  if (( power <= 5 )); then
+    printf '%s %s%%\n%s\n' "$icon" "$power" "$icon"
+    exit 33
+  elif (( power <= 10 )); then
+    color='#EB6F92'
+  elif (( power <= 20 )); then
+    color='#F6C177'
+  fi
+fi
+
+if [[ -n "$color" ]]; then
+  printf '<span foreground="%s">%s %s%%</span>\n<span foreground="%s">%s</span>\n' \
+    "$color" "$icon" "$power" "$color" "$icon"
+else
+  colored_icon=$(printf '<span foreground="#7AA2F7">%s</span>' "$icon")
+  printf '%s %s%%\n%s\n' "$colored_icon" "$power" "$colored_icon"
 fi

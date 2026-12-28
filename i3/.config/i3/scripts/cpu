@@ -1,8 +1,6 @@
 #!/bin/bash
 # Source: http://askubuntu.com/a/450136
 
-URGENT_VALUE=90
-
 PREV_TOTAL=0
 PREV_IDLE=0
 
@@ -25,24 +23,23 @@ for VALUE in "${CPU[@]:0:4}"; do
   let "TOTAL=$TOTAL+$VALUE"
 done
 
-if [[ "${PREV_TOTAL}" != "" ]] && [[ "${PREV_IDLE}" != "" ]]; then
-  # Calculate the CPU usage since we last checked.
-  let "DIFF_IDLE=$IDLE-$PREV_IDLE"
-  let "DIFF_TOTAL=$TOTAL-$PREV_TOTAL"
-  let "DIFF_USAGE=(1000*($DIFF_TOTAL-$DIFF_IDLE)/$DIFF_TOTAL+5)/10"
-  echo "${DIFF_USAGE}%"
-  echo "${DIFF_USAGE}%"
-  echo ""
-else
-  echo "?"
-  echo "?"
-  echo ""
-fi
-
 # Remember the total and idle CPU times for the next check.
-echo "${TOTAL}" > "${cpuFile}"
-echo "${IDLE}" >> "${cpuFile}"
+printf '%s\n%s\n' "$TOTAL" "$IDLE" > "$cpuFile"
 
-if [[ "${DIFF_USAGE}" -gt 0 ]] && [[ "${DIFF_USAGE}" -gt "${URGENT_VALUE}" ]]; then
-  exit 33
+if ! [[ "$PREV_TOTAL" =~ ^[0-9]+$ && "$PREV_IDLE" =~ ^[0-9]+$ ]] ||
+   (( PREV_TOTAL == 0 || TOTAL <= PREV_TOTAL || IDLE < PREV_IDLE )); then
+  row='<span foreground="#9CCFD8"></span> ?'
+else
+  DIFF_IDLE=$((IDLE - PREV_IDLE))
+  DIFF_TOTAL=$((TOTAL - PREV_TOTAL))
+  DIFF_USAGE=$(((1000 * (DIFF_TOTAL - DIFF_IDLE) / DIFF_TOTAL + 5) / 10))
+  if (( DIFF_USAGE >= 95 )); then
+    row="<span foreground=\"#EB6F92\"> ${DIFF_USAGE}%</span>"
+  elif (( DIFF_USAGE >= 90 )); then
+    row="<span foreground=\"#F6C177\"> ${DIFF_USAGE}%</span>"
+  else
+    row="<span foreground=\"#9CCFD8\"></span> ${DIFF_USAGE}%"
+  fi
 fi
+
+printf '%s\n%s\n' "$row" "$row"
