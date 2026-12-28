@@ -1,96 +1,60 @@
-#!/bin/bash
-# Source: http://www.onlamp.com/pub/a/linux/2000/11/16/LinuxAdmin.html
+#!/usr/bin/env ruby
+# frozen_string_literal: true
 
-INSTANCE="${BLOCK_INSTANCE}"
+def active_interface
+  explicit = ENV['BLOCK_INSTANCE'].to_s.split(';', 2).first
+  return explicit unless explicit.to_s.empty?
 
-if [[ "${INSTANCE}" = "" ]]; then
-  INSTANCE="wlp3s0;both"
-fi
+  %w[1.1.1.1 2606:4700:4700::1111].each do |address|
+    route = IO.popen(['ip', '-o', 'route', 'get', address], err: File::NULL, &:read)
+    interface = route[/\bdev (\S+)/, 1]
+    return interface if interface
+  end
+  nil
+end
 
-DISPLAY=$(echo "${INSTANCE}" | awk -F ';' '{print $2}')
-INSTANCE=$(echo "${INSTANCE}" | awk -F ';' '{print $1}')
+def sample(interface, runtime_dir)
+  counters = "/sys/class/net/#{interface}/statistics"
+  path = File.join(runtime_dir, "i3blocks-bandwidth-#{interface}")
+  File.open(path, File::RDWR | File::CREAT, 0o600) do |file|
+    file.flock(File::LOCK_EX)
+    current = %w[rx_bytes tx_bytes].map { |counter| Integer(File.read("#{counters}/#{counter}")) }
+    now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    previous_time, *previous = file.read.split.map { |value| Float(value, exception: false) }
+    file.rewind
+    file.puts([now, *current].join(' '))
+    file.truncate(file.pos)
 
-if [[ "${DISPLAY}" = "" ]]; then
-  DISPLAY="both"
-fi
+    return if !previous_time || now <= previous_time || previous.size != 2
+    return unless current.zip(previous).all? { |value, old| old && value >= old }
 
-ONE_KB=1024
-ONE_MB=$(echo "${ONE_KB}*1024" | bc -l)
-TEN_MB=$(echo "${ONE_MB}*10" | bc -l)
-OHD_MB=$(echo "${TEN_MB}*10" | bc -l)
+    current.zip(previous).map { |value, old| (value - old) * 8 / (now - previous_time) }
+  end
+end
 
-URGENT_VALUE="${ONE_MB}"
+def rate(bits)
+  return format('%.1fM', bits / 1_000_000) if bits >= 1_000_000
+  return format('%.0fK', bits / 1_000) if bits >= 1_000
 
-PREV_IN=0
-PREV_OUT=0
+  format('%.0f', bits)
+end
 
-PREV_FILE="/tmp/.bandwidth"
+begin
+  interface = active_interface
+  runtime_dir = ENV['XDG_RUNTIME_DIR']
+  if !interface || !interface.match?(/\A[\w.:-]+\z/) || %w[. ..].include?(interface) ||
+     runtime_dir.to_s.empty? || !File.directory?(runtime_dir)
+    puts
+    exit
+  end
 
-if [[ -f "${PREV_FILE}" ]]; then
-  PREV_CONT=$(cat "${PREV_FILE}")
-  PREV_IN=$(echo "${PREV_CONT}" | head -n 1)
-  PREV_OUT=$(echo "${PREV_CONT}" | tail -n 1)
-fi
-
-BANDWIDTH=$(grep "${INSTANCE}" /proc/net/dev | awk -F: '{print  $2}' | awk '{print $1" "$9}')
-
-if [[ "${BANDWIDTH}" = "" ]]; then
-  exit
-fi
-
-BYTES_IN=$(echo "${BANDWIDTH}" | awk -F ' ' '{print $1}')
-BYTES_OUT=$(echo "${BANDWIDTH}" | awk -F ' ' '{print $2}')
-
-function FormatNumber() {
-  if [[ "${1}" -ge "${OHD_MB}" ]]; then
-    echo $(echo "scale=0;${1}/${ONE_MB}" | bc -l)"mb"
-  elif [[ "${1}" -ge "${TEN_MB}" ]]; then
-    echo $(echo "scale=1;${1}/${ONE_MB}" | bc -l)"mb"
-  elif [[ "${1}" -ge "${ONE_MB}" ]]; then
-    echo $(echo "scale=2;${1}/${ONE_MB}" | bc -l)"mb"
-  elif [[ "${1}" -ge "${ONE_KB}" ]]; then
-    echo $(echo "scale=0;${1}/${ONE_KB}" | bc -l)"kb"
+  rates = sample(interface, runtime_dir)
+  if rates
+    rx, tx = rates.map { |bits| rate(bits) }
+    puts " ↓#{rx} ↑#{tx} b/s", "↓#{rx} b/s"
   else
-    echo "${1}""b"
-  fi
-}
-
-if [[ "${PREV_IN}" != "" ]] && [[ "${PREV_OUT}" != "" ]]; then
-  # Calculate the CPU usage since we last checked.
-  DIFF_IN=$(echo "scale=0;${BYTES_IN} - ${PREV_IN}" | bc -l)
-  DIFF_OUT=$(echo "scale=0;${BYTES_OUT} - ${PREV_OUT}" | bc -l)
-  DIFF_TOTAL=0
-
-  USAGE_IN=$(FormatNumber "${DIFF_IN}")
-  USAGE_OUT=$(FormatNumber "${DIFF_OUT}")
-
-  if [[ "${DISPLAY}" = "both" ]]; then
-    echo "${USAGE_IN} : ${USAGE_OUT}"
-    echo "${USAGE_IN} : ${USAGE_OUT}"
-    echo ""
-    DIFF_TOTAL=$((DIFF_TOTAL+DIFF_IN))
-    DIFF_TOTAL=$((DIFF_TOTAL+DIFF_OUT))
-  elif [[ "${DISPLAY}" = "in" ]]; then
-    echo "${USAGE_IN}"
-    echo "${USAGE_IN}"
-    echo ""
-    DIFF_TOTAL=$((DIFF_TOTAL+DIFF_IN))
-  elif [[ "${DISPLAY}" = "out" ]]; then
-    echo "${USAGE_OUT}"
-    echo "${USAGE_OUT}"
-    echo ""
-    DIFF_TOTAL=$((DIFF_TOTAL+DIFF_OUT))
-  fi
-else
-  echo "?"
-  echo "?"
-  echo ""
-fi
-
-# Remember the total and idle CPU times for the next check.
-echo "${BYTES_IN}" > "${PREV_FILE}"
-echo "${BYTES_OUT}" >> "${PREV_FILE}"
-
-if [[ "${DIFF_TOTAL}" -ge "${URGENT_VALUE}" ]]; then
-  exit 33
-fi
+    puts ' …'
+  end
+rescue SystemCallError, ArgumentError
+  puts
+end
