@@ -20,7 +20,7 @@ else
   icon=
 fi
 
-printf '%s %s%%\n' "$icon" "$power"
+printf '%s %s%%\n%s\n' "$icon" "$power" "$icon"
 if [[ "$state" == Discharging ]] && (( power <= 10 )); then
   exit 33
 fi

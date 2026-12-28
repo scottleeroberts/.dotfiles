@@ -19,7 +19,7 @@ ruby -rjson -e '
       exit
     end
     row = "#{icons.fetch(condition, condition)} #{temperature.to_i}°F"
-    puts row, row
+    puts row, "#{temperature.to_i}°F"
     exit 33 if temperature < 32 || temperature > 100
   rescue JSON::ParserError, TypeError, NoMethodError
     puts

@@ -119,7 +119,7 @@ end
 
 def span(text, color) = "<span foreground='#{color}'>#{text}</span>"
 
-def render(icon, windows)
+def render(icon, windows, compact: false)
   return span("#{icon} --", GRAY) unless windows&.values&.any? { |window| current?(window) }
 
   numbers = WINDOWS.map do |key, (_, seconds)|
@@ -128,7 +128,7 @@ def render(icon, windows)
 
     usage = window['hit'] ? LIMIT_HIT : "#{window['used']}%"
     reset = window['resets_at']
-    if key == 'five_hour' && reset
+    if key == 'five_hour' && reset && !compact
       remaining = [reset - Time.now.to_i, 0].max
       usage = "#{usage} #{duration(remaining).delete(' ')}"
     end
@@ -180,6 +180,5 @@ end
 
 system('notify-send', "#{label} usage", summary(windows)) if ENV['BLOCK_BUTTON'] == '3'
 
-row = render(icon, windows)
-puts row # full_text
-puts row # short_text
+puts render(icon, windows) # full_text
+puts render(icon, windows, compact: true) # short_text
