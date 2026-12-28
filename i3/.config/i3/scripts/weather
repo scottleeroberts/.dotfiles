@@ -7,8 +7,15 @@ WEATHER_URL="https://api.openweathermap.org/data/2.5/weather?id=${CITY_ID}&appid
 weather=$(wget -qO- --timeout=5 --tries=1 "$WEATHER_URL") || { printf '\n'; exit 0; }
 ruby -rjson -e '
   icons = {
-    "Clear" => "", "Clouds" => "", "Rain" => "", "Drizzle" => "",
-    "Thunderstorm" => "", "Snow" => "", "Fog" => "", "Mist" => ""
+    "Clear" => "󰖙",
+    "Clouds" => "󰖐",
+    "Rain" => "󰖗",
+    "Drizzle" => "󰖗",
+    "Thunderstorm" => "󰖓",
+    "Snow" => "󰖘",
+    "Fog" => "󰖑",
+    "Mist" => "󰖑",
+    "Haze" => "󰼰",
   }
   begin
     response = JSON.parse(STDIN.read)
@@ -18,7 +25,13 @@ ruby -rjson -e '
       puts
       exit
     end
-    row = "#{icons.fetch(condition, condition)} #{temperature.to_i}°F"
+    icon = case response.dig("weather", 0, "icon")
+           when "01n" then "󰖔"
+           when "02d" then "󰖕"
+           when "02n" then "󰼱"
+           else icons.fetch(condition, condition)
+           end
+    row = "#{icon} #{temperature.to_i}°F"
     puts row, "#{temperature.to_i}°F"
     exit 33 if temperature < 32 || temperature > 100
   rescue JSON::ParserError, TypeError, NoMethodError
