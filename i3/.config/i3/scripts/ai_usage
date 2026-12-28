@@ -130,12 +130,12 @@ def render(icon, windows, compact: false)
     reset = window['resets_at']
     if key == 'five_hour' && reset && !compact
       remaining = [reset - Time.now.to_i, 0].max
-      usage = "#{usage} #{duration(remaining).delete(' ')}"
+      usage = "#{usage}·#{duration(remaining).delete(' ')}"
     end
 
     span(usage, pace_color(window, seconds))
   end
-  "#{icon} #{numbers.join('·')}"
+  "#{icon} #{numbers.join(' ')}"
 end
 
 def duration(seconds)
