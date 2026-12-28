@@ -1,26 +1,26 @@
 #!/bin/bash
 
-BATTERY_PATH=/sys/class/power_supply/BAT0
+battery_path="/sys/class/power_supply/BAT${BLOCK_INSTANCE:-0}"
+[[ -r "$battery_path/capacity" && -r "$battery_path/status" ]] || exit 0
+read -r power < "$battery_path/capacity"
+read -r state < "$battery_path/status"
+[[ "$power" =~ ^[0-9]+$ ]] || exit 0
 
-BATTERY_POWER=$(cat "${BATTERY_PATH}/capacity") || exit
-BATTERY_STATE=$(cat "${BATTERY_PATH}/status")
-
-URGENT_VALUE=10
-
-if [[ "${BATTERY_STATE}" = "Charging" ]]; then
-  echo "${BATTERY_POWER}%+"
-  echo "${BATTERY_POWER}%+"
-  echo ""
-elif [[ "${BATTERY_STATE}" = "Discharging" ]]; then
-  echo "${BATTERY_POWER}%-"
-  echo "${BATTERY_POWER}%-"
-  echo ""
+if [[ "$state" == Charging ]]; then
+  icon=
+elif (( power >= 90 )); then
+  icon=
+elif (( power >= 65 )); then
+  icon=
+elif (( power >= 40 )); then
+  icon=
+elif (( power >= 15 )); then
+  icon=
 else
-  echo "${BATTERY_POWER}%"
-  echo "${BATTERY_POWER}%"
-  echo ""
+  icon=
 fi
 
-if [[ "${BATTERY_POWER}" -le "${URGENT_VALUE}" ]]; then
+printf '%s %s%%\n' "$icon" "$power"
+if [[ "$state" == Discharging ]] && (( power <= 10 )); then
   exit 33
 fi
