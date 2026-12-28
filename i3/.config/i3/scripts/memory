@@ -24,10 +24,10 @@ awk -v total_key="$total_key:" -v available_key="$available_key:" \
       else if (display == "total") value = total
       else exit
 
-      if (value >= 1073741824) row = sprintf("%.3ftb", value / 1073741824)
-      else if (value >= 1048576) row = sprintf("%.2fgb", value / 1048576)
-      else if (value >= 1024) row = sprintf("%.1fmb", value / 1024)
-      else row = sprintf("%dkb", value)
+      if (value >= 1073741824) row = sprintf("%.1fT", value / 1073741824)
+      else if (value >= 1048576) row = sprintf("%.1fG", value / 1048576)
+      else if (value >= 1024) row = sprintf("%.1fM", value / 1024)
+      else row = sprintf("%dK", value)
     }
     print row
     print row
