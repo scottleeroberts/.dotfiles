@@ -6,10 +6,10 @@
 # Shows "<icon> <5-hour % used>·<time to reset> <weekly % used>". Color is where usage will be
 # at the reset if it continues at the same rate: red means running out first.
 # A red no-entry sign replaces the number of a window whose limit is hit.
-# Every run polls and nothing is saved, so a failed poll shows "--", never old
-# numbers. Click the block:
-#   left-click  -> poll now
-#   right-click -> poll, then notify-send the percentages and reset times
+# Cache usage in the session runtime directory. Failed refreshes show recent
+# cached readings as stale, and windows that have reset show "--".
+#   left-click  -> refresh now
+#   right-click -> refresh and notify-send the usage details
 #
 # The CLIs do the fetching, so this never touches their login tokens, and
 # neither command sends a prompt or uses any quota.
@@ -17,6 +17,7 @@
 
 require 'json'
 require 'time'
+require 'tempfile'
 require 'timeout'
 
 GREEN  = '#9CCFD8'
@@ -34,6 +35,9 @@ POLL_TIMEOUT = Float(ENV.fetch('AI_USAGE_TIMEOUT', 20))
 
 # Claude reuses its own result for about a minute, so allow a little age.
 CLAUDE_MAX_AGE = 120
+REFRESH_INTERVAL = 180
+RETRY_INTERVAL = 120
+CACHE_MAX_AGE = 1800
 
 # Run a command, yield its pipe, and always kill it and its children.
 def with_cli(*command)
@@ -119,7 +123,7 @@ end
 
 def span(text, color) = "<span foreground='#{color}'>#{text}</span>"
 
-def render(icon, windows, compact: false)
+def render(icon, windows, compact: false, stale: false)
   return span("#{icon} --", GRAY) unless windows&.values&.any? { |window| current?(window) }
 
   numbers = WINDOWS.map do |key, (_, seconds)|
@@ -133,9 +137,10 @@ def render(icon, windows, compact: false)
       usage = "#{usage}·#{duration(remaining).delete(' ')}"
     end
 
-    span(usage, pace_color(window, seconds))
+    span(usage, stale ? GRAY : pace_color(window, seconds))
   end
-  "#{span(icon, '#C4A7E7')} #{numbers.join(' ')}"
+  row = "#{span(icon, '#C4A7E7')} #{numbers.join(' ')}"
+  stale ? "#{row} #{span('stale', GRAY)}" : row
 end
 
 def duration(seconds)
@@ -165,6 +170,54 @@ def installed?(command)
   ENV['PATH'].split(':').any? { |dir| File.executable?(File.join(dir, command)) }
 end
 
+def load_cache(path)
+  path ? JSON.parse(File.read(path)) : {}
+rescue SystemCallError, JSON::ParserError
+  {}
+end
+
+def save_cache(path, cache)
+  return unless path
+
+  Tempfile.create('.i3blocks-usage', File.dirname(path)) do |file|
+    file.write(JSON.generate(cache))
+    file.close
+    File.rename(file.path, path)
+  end
+rescue SystemCallError
+  # A runtime directory can disappear while logging out.
+end
+
+def usage(name, force: false)
+  runtime_dir = ENV['XDG_RUNTIME_DIR']
+  path = File.join(runtime_dir, "i3blocks-#{name}-usage.json") if runtime_dir && !runtime_dir.empty?
+  cache = load_cache(path)
+  now = Time.now.to_i
+  stale = cache['stale']
+  interval = stale ? RETRY_INTERVAL : REFRESH_INTERVAL
+  windows = cache['windows']
+  expired_window = windows&.values&.any? { |window| window && !current?(window) }
+  should_refresh = force || now - cache.fetch('attempted_at', 0) >= interval || (!stale && expired_window)
+
+  if should_refresh
+    fresh = begin
+      name == 'claude' ? poll_claude : poll_codex
+    rescue StandardError
+      nil
+    end
+    cache['attempted_at'] = Time.now.to_i
+    cache['stale'] = stale = !fresh&.values&.any? { |window| current?(window) }
+    unless stale
+      cache['fetched_at'] = cache['attempted_at']
+      cache['windows'] = windows = fresh
+    end
+    save_cache(path, cache)
+  end
+
+  windows = nil if now - cache.fetch('fetched_at', 0) >= CACHE_MAX_AGE
+  [windows, stale]
+end
+
 name = ENV['BLOCK_NAME']
 label, icon = SERVICES.fetch(name)
 unless installed?(name)
@@ -172,13 +225,14 @@ unless installed?(name)
   exit
 end
 
-windows = begin
-  name == 'claude' ? poll_claude : poll_codex
-rescue StandardError
-  nil
+button = ENV['BLOCK_BUTTON']
+windows, stale = usage(name, force: %w[1 3].include?(button))
+
+if button == '3'
+  message = summary(windows)
+  message = "Cached usage (refresh failed)\n#{message}" if stale && windows
+  system('notify-send', "#{label} usage", message)
 end
 
-system('notify-send', "#{label} usage", summary(windows)) if ENV['BLOCK_BUTTON'] == '3'
-
-puts render(icon, windows) # full_text
-puts render(icon, windows, compact: true) # short_text
+puts render(icon, windows, stale: stale) # full_text
+puts render(icon, windows, compact: true, stale: stale) # short_text

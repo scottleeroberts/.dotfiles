@@ -1,87 +1,85 @@
-#!/usr/bin/env bash
-# Copyright (C) 2014 Julien Bonjean <julien@bonjean.info>
-# Copyright (C) 2014 Alexander Keller <github@nycroth.com>
+#!/usr/bin/env ruby
+# frozen_string_literal: true
 
-# This program is free software: you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
+require 'json'
 
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
+SINK = '@DEFAULT_SINK@'
+BLUE = '#7AA2F7'
+MUTED = '<span foreground="#7AA2F7">󰖁</span> Mute'
+RELEVANT_EVENT = / on (?:sink|server)(?: |$)/
 
-# You should have received a copy of the GNU General Public License
-# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+$stdout.sync = true
+ENV['LC_ALL'] = 'C'
 
-#------------------------------------------------------------------------
+def sink_status(command)
+  data = IO.popen(['pactl', '--format=json', command, SINK], err: File::NULL, &:read)
+  $?.success? ? JSON.parse(data) : nil
+rescue JSON::ParserError
+  nil
+end
 
-# The second parameter overrides the mixer selection
-# For PulseAudio users, eventually use "pulse"
-# For Jack/Jack2 users, use "jackplug"
-# For ALSA users, you may use "default" for your primary card
-# or you may use hw:# where # is the number of the card desired
-if [[ -z "$MIXER" ]] ; then
-    MIXER="default"
-    if command -v pulseaudio >/dev/null 2>&1 && pulseaudio --check ; then
-        # pulseaudio is running, but not all installations use "pulse"
-        if amixer -D pulse info >/dev/null 2>&1 ; then
-            MIXER="pulse"
-        fi
-    fi
-    [ -n "$(lsmod | grep jack)" ] && MIXER="jackplug"
-    MIXER="${2:-$MIXER}"
-fi
+def display
+  mute = sink_status('get-sink-mute')
+  return '' unless mute
+  return MUTED if mute['mute']
 
-# The instance option sets the control to report and configure
-# This defaults to the first control of your selected mixer
-# For a list of the available, use `amixer -D $Your_Mixer scontrols`
-if [[ -z "$SCONTROL" ]] ; then
-    SCONTROL="${BLOCK_INSTANCE:-$(amixer -D $MIXER scontrols |
-                      sed -n "s/Simple mixer control '\([^']*\)',0/\1/p" |
-                      head -n1
-                    )}"
-fi
+  channels = sink_status('get-sink-volume')&.fetch('volume', {})
+  volume = channels&.values&.first&.fetch('value_percent', nil)
+  return '' unless volume&.match?(/\A\d+%\z/)
 
-# The first parameter sets the step to change the volume by (and units to display)
-# This may be in in % or dB (eg. 5% or 3dB)
-if [[ -z "$STEP" ]] ; then
-    STEP="${1:-5%}"
-fi
+  "<span foreground='#{BLUE}'></span> #{volume}"
+end
 
-#------------------------------------------------------------------------
+def change_volume(button)
+  case button
+  when '3'
+    system('pactl', 'set-sink-mute', SINK, 'toggle', out: File::NULL, err: File::NULL)
+  when '4', '5'
+    step = button == '4' ? '+5%' : '-5%'
+    if system('pactl', 'set-sink-volume', SINK, step, out: File::NULL, err: File::NULL)
+      system('pactl', 'set-sink-mute', SINK, '0', out: File::NULL, err: File::NULL)
+    end
+  end
+end
 
-capability() { # Return "Capture" if the device is a capture device
-  amixer -D $MIXER get $SCONTROL |
-    sed -n "s/  Capabilities:.*cvolume.*/Capture/p"
-}
+def listen
+  events = IO.popen(['pactl', 'subscribe'], err: File::NULL)
+  puts display
+  loop do
+    readers, = IO.select([$stdin, events])
+    if readers.include?($stdin)
+      button = $stdin.gets
+      return false unless button
 
-volume() {
-  amixer -D $MIXER get $SCONTROL $(capability)
-}
+      change_volume(button.strip)
+      puts display
+    end
+    if readers.include?(events)
+      event = events.gets
+      return true unless event
 
-format() {
+      puts display if RELEVANT_EVENT.match?(event)
+    end
+  end
+ensure
+  if events
+    begin
+      Process.kill('TERM', events.pid)
+    rescue Errno::ESRCH
+      # The audio service already closed the subscription.
+    end
+    events.close
+  end
+end
 
-  perl_filter='if (/.*\[(\d+%)\] (\[(-?\d+.\d+dB)\] )?\[(on|off)\]/)'
-  perl_filter+='{CORE::say $4 eq "off" ? "MUTE" : "'
-  # If dB was selected, print that instead
-  perl_filter+=$([[ $STEP = *dB ]] && echo '$3' || echo '$1')
-  perl_filter+='"; exit}'
-  output=$(perl -ne "$perl_filter")
-  case "$output" in
-    MUTE) printf '%s\n' '<span foreground="#7AA2F7">󰖁</span> Mute' ;;
-    "") printf '\n' ;;
-    *) printf '<span foreground="#7AA2F7"></span> %s\n' "$output" ;;
-  esac
-}
-
-#------------------------------------------------------------------------
-
-case $BLOCK_BUTTON in
-  3) amixer -q -D $MIXER sset $SCONTROL $(capability) toggle ;;  # right click, mute/unmute
-  4) amixer -q -D $MIXER sset $SCONTROL $(capability) ${STEP}+ unmute ;; # scroll up, increase
-  5) amixer -q -D $MIXER sset $SCONTROL $(capability) ${STEP}- unmute ;; # scroll down, decrease
-esac
-
-volume | format
+begin
+  while listen
+    puts ''
+    # Reconnect if PulseAudio or PipeWire's PulseAudio service restarts.
+    if IO.select([$stdin], nil, nil, 2)
+      break unless $stdin.gets
+    end
+  end
+rescue Errno::ENOENT
+  puts ''
+end

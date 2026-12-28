@@ -1,38 +1,20 @@
 #!/bin/bash
 
-INSTANCE="${BLOCK_INSTANCE}"
-URGENT_VALUE=90
+IFS=';' read -r target display <<< "${BLOCK_INSTANCE:-$HOME;free}"
+df -h --output=size,used,avail,pcent -- "$target" 2>/dev/null |
+  awk -v display="${display:-free}" '
+    NR == 2 && $4 ~ /^[0-9]+%$/ {
+      if (display == "max") value = $1
+      else if (display == "used") value = $2
+      else if (display == "free") value = $3
+      else if (display == "perc") value = $4
+      else exit
 
-if [[ "${INSTANCE}" = "" ]]; then
-  INSTANCE="$HOME;free"
-fi
+      if ($4 + 0 >= 95) row = "<span foreground=\"#EB6F92\"> " value "</span>"
+      else if ($4 + 0 >= 90) row = "<span foreground=\"#F6C177\"> " value "</span>"
+      else row = "<span foreground=\"#9CCFD8\"></span> " value
 
-DISPLAY=$(echo "${INSTANCE}" | awk -F ';' '{print $2}')
-INSTANCE=$(echo "${INSTANCE}" | awk -F ';' '{print $1}')
-
-if [[ "${DISPLAY}" = "" ]]; then
-  DISPLAY="free"
-fi
-
-SPACE_VARS=$(df -h "${INSTANCE}" | tail -n 1 | awk '{$1="";$6="";print $0}')
-PERC_SPACE=$(echo "${SPACE_VARS}" | awk -F ' ' '{print $4}' | tr -d '%')
-
-if [[ "${DISPLAY}" = "max" ]]; then
-  VALUE=$(echo "${SPACE_VARS}" | awk -F ' ' '{print $1}')
-elif [[ "${DISPLAY}" = "used" ]]; then
-  VALUE=$(echo "${SPACE_VARS}" | awk -F ' ' '{print $2}')
-elif [[ "${DISPLAY}" = "free" ]]; then
-  VALUE=$(echo "${SPACE_VARS}" | awk -F ' ' '{print $3}')
-elif [[ "${DISPLAY}" = "perc" ]]; then
-  VALUE="${PERC_SPACE}%"
-fi
-
-if [[ "${VALUE}" ]]; then
-  echo "${VALUE}"
-  echo "${VALUE}"
-  echo ""
-fi
-
-if [[ "${PERC_SPACE}" -gt "${URGENT_VALUE}" ]]; then
-  exit 33
-fi
+      print row
+      print row
+    }
+  '
