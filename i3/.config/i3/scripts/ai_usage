@@ -19,10 +19,10 @@ require 'json'
 require 'time'
 require 'timeout'
 
-GREEN  = '#8b9b7c'
-YELLOW = '#b3a16e'
-RED    = '#ff1e1e'
-GRAY   = '#888888'
+GREEN  = '#9CCFD8'
+YELLOW = '#F6C177'
+RED    = '#EB6F92'
+GRAY   = '#908CAA'
 
 # Nerd Font glyphs: nf-cod-claude, nf-cod-openai (new; present in Nerd Fonts 3.5.1)
 SERVICES = { 'claude' => ['Claude', "\uec82"], 'codex' => ['Codex', "\uec81"] }.freeze

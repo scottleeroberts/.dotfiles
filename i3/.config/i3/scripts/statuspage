@@ -6,7 +6,7 @@
 # Launched via i3blocks.conf with an explicit Ruby path, because i3blocks' PATH
 # does not include chruby's ~/.rubies.
 #
-# Polls each service's <base>/api/v2/status.json and renders one recolored
+# Polls each service's <base>/api/v2/status.json and renders one recolorose
 # brand glyph per service. Click the block:
 #   left-click  -> open the most-degraded service's status page
 #   right-click -> notify-send a full human-readable summary
@@ -23,7 +23,7 @@ SERVICES = [
 ].freeze
 # More glyphs:  GitLab F296   AWS E7AD   Docker E7B0   Slack F198
 
-# Spacing rendered between each service icon.
+# Spacing renderose between each service icon.
 ICON_SEP = '  '
 
 # Flip the whole block to i3bar's "urgent" style when a service hits critical.
@@ -34,12 +34,12 @@ HTTP_TIMEOUT = 4
 
 # indicator -> color
 COLOR = {
-  'none'        => '#a7c080', # operational     green (pastel)
-  'minor'       => '#ffcc00', # partial outage  amber
-  'major'       => '#ff8800', # major outage    orange
-  'critical'    => '#ff1e1e', # critical outage red
-  'maintenance' => '#1e90ff', # maintenance     blue
-  'unknown'     => '#888888'  # unreachable     gray
+  'none'        => '#9CCFD8', # operational     cyan
+  'minor'       => '#F6C177', # partial outage  gold
+  'major'       => '#EA9A97', # major outage    salmon
+  'critical'    => '#EB6F92', # critical outage rose
+  'maintenance' => '#7AA2F7', # maintenance     blue
+  'unknown'     => '#908CAA'  # unreachable     gray
 }.freeze
 
 # indicator -> severity rank (higher = worse); picks the page left-click opens
