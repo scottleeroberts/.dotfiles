@@ -70,9 +70,9 @@ format() {
   perl_filter+='"; exit}'
   output=$(perl -ne "$perl_filter")
   case "$output" in
-    MUTE) printf '%s\n' '󰖁 Mute' ;;
+    MUTE) printf '%s\n' '<span foreground="#7AA2F7">󰖁</span> Mute' ;;
     "") printf '\n' ;;
-    *) printf ' %s\n' "$output" ;;
+    *) printf '<span foreground="#7AA2F7"></span> %s\n' "$output" ;;
   esac
 }
 

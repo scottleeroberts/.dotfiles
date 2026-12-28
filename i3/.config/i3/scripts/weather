@@ -31,7 +31,8 @@ ruby -rjson -e '
            when "02n" then "󰼱"
            else icons.fetch(condition, condition)
            end
-    row = "#{icon} #{temperature.to_i}°F"
+    icon = icon.gsub(/[&<>]/, "&" => "&amp;", "<" => "&lt;", ">" => "&gt;")
+    row = "<span foreground=\"#EBBCBA\">#{icon}</span> #{temperature.to_i}°F"
     puts row, "#{temperature.to_i}°F"
     exit 33 if temperature < 32 || temperature > 100
   rescue JSON::ParserError, TypeError, NoMethodError

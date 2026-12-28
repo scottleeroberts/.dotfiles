@@ -48,12 +48,13 @@ begin
     exit
   end
 
+  icon = '<span foreground="#7AA2F7"></span>'
   rates = sample(interface, runtime_dir)
   if rates
     rx, tx = rates.map { |bits| rate(bits) }
-    puts " ↓#{rx} ↑#{tx} b/s", "↓#{rx} b/s"
+    puts "#{icon} ↓#{rx} ↑#{tx} b/s", "↓#{rx} b/s"
   else
-    puts ' …'
+    puts "#{icon} …"
   end
 rescue SystemCallError, ArgumentError
   puts

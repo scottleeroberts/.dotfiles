@@ -3,7 +3,7 @@
 #
 # i3blocks: subscription usage for Claude Code or Codex, by block name.
 #   i3blocks.conf:  [claude] or [codex]   interval=60   markup=pango
-# Shows "<icon> <5-hour % used> <time to reset>·<weekly % used>". Color is where usage will be
+# Shows "<icon> <5-hour % used>·<time to reset> <weekly % used>". Color is where usage will be
 # at the reset if it continues at the same rate: red means running out first.
 # A red no-entry sign replaces the number of a window whose limit is hit.
 # Every run polls and nothing is saved, so a failed poll shows "--", never old
@@ -135,7 +135,7 @@ def render(icon, windows, compact: false)
 
     span(usage, pace_color(window, seconds))
   end
-  "#{icon} #{numbers.join(' ')}"
+  "#{span(icon, '#C4A7E7')} #{numbers.join(' ')}"
 end
 
 def duration(seconds)
