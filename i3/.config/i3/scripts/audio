@@ -69,7 +69,11 @@ format() {
   perl_filter+=$([[ $STEP = *dB ]] && echo '$3' || echo '$1')
   perl_filter+='"; exit}'
   output=$(perl -ne "$perl_filter")
-  echo "$LABEL$output"
+  case "$output" in
+    MUTE) printf '%s\n' '󰖁 Mute' ;;
+    "") printf '\n' ;;
+    *) printf ' %s\n' "$output" ;;
+  esac
 }
 
 #------------------------------------------------------------------------
