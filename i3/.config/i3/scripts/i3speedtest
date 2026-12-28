@@ -12,5 +12,4 @@ if ! curl -Is --max-time 2 "$URL" &>/dev/null; then
   exit
 fi
 
-# Green check
-echo ""
+printf '\n'
