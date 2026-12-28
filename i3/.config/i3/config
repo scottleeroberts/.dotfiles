@@ -214,7 +214,7 @@ bindsym $mod+z mode "$mode_system"
         position          top
         tray_padding 2
         colors {
-          separator  #403D52
+          separator  #757575
           background #191724
           statusline #E0DEF4
           focused_workspace  #C4A7E7    #C4A7E7    #191724
