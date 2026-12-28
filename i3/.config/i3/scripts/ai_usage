@@ -1,0 +1,185 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+#
+# i3blocks: subscription usage for Claude Code or Codex, by block name.
+#   i3blocks.conf:  [claude] or [codex]   interval=60   markup=pango
+# Shows "<icon> <5-hour % used> <time to reset>·<weekly % used>". Color is where usage will be
+# at the reset if it continues at the same rate: red means running out first.
+# A red no-entry sign replaces the number of a window whose limit is hit.
+# Every run polls and nothing is saved, so a failed poll shows "--", never old
+# numbers. Click the block:
+#   left-click  -> poll now
+#   right-click -> poll, then notify-send the percentages and reset times
+#
+# The CLIs do the fetching, so this never touches their login tokens, and
+# neither command sends a prompt or uses any quota.
+# Tests: ruby tests/test_ai_usage.rb
+
+require 'json'
+require 'time'
+require 'timeout'
+
+GREEN  = '#8b9b7c'
+YELLOW = '#b3a16e'
+RED    = '#ff1e1e'
+GRAY   = '#888888'
+
+# Nerd Font glyphs: nf-cod-claude, nf-cod-openai (new; present in Nerd Fonts 3.5.1)
+SERVICES = { 'claude' => ['Claude', "\uec82"], 'codex' => ['Codex', "\uec81"] }.freeze
+LIMIT_HIT = "\uf05e" # nf-fa-ban
+
+WINDOWS = { 'five_hour' => ['5h', 5 * 3600], 'seven_day' => ['Week', 7 * 86_400] }.freeze
+
+POLL_TIMEOUT = Float(ENV.fetch('AI_USAGE_TIMEOUT', 20))
+
+# Claude reuses its own result for about a minute, so allow a little age.
+CLAUDE_MAX_AGE = 120
+
+# Run a command, yield its pipe, and always kill it and its children.
+def with_cli(*command)
+  io = IO.popen(command, 'r+', err: File::NULL, pgroup: true)
+  Timeout.timeout(POLL_TIMEOUT) { yield io }
+ensure
+  if io
+    begin
+      Process.kill('KILL', -io.pid)
+    rescue Errno::ESRCH, Errno::EPERM
+      # already gone
+    end
+    io.close
+  end
+end
+
+# `/usage` makes Claude refresh the usage entry in its own state file. Offline
+# it prints old numbers without saying so; only that entry has a timestamp.
+# Loading no settings keeps the user's hooks from firing on every poll.
+def poll_claude
+  with_cli('claude', '-p', '/usage', '--setting-sources', '', '--strict-mcp-config',
+           '--no-session-persistence') do |io|
+    io.close_write
+    io.read
+  end
+  state = File.join(ENV['CLAUDE_CONFIG_DIR'] || Dir.home, '.claude.json')
+  entry = JSON.parse(File.read(state)).fetch('cachedUsageUtilization')
+  age = Time.now.to_i - (entry.fetch('fetchedAtMs') / 1000)
+  raise "usage is #{age}s old" if age > CLAUDE_MAX_AGE
+
+  WINDOWS.keys.to_h do |key|
+    window = entry.fetch('utilization').fetch(key)
+    next [key, nil] unless window
+
+    used = window.fetch('utilization')
+    resets_at = window.fetch('resets_at')
+    # Claude rounds up, so its 100 can still have some left.
+    [key, { 'used' => used.round, 'hit' => (window['utilization_precise'] || used) >= 100,
+            'resets_at' => resets_at && Time.parse(resets_at).to_i }]
+  end
+end
+
+def poll_codex
+  messages = [
+    { id: 1, method: 'initialize', params: { clientInfo: { name: 'i3blocks', version: '1' } } },
+    { method: 'initialized' },
+    { id: 2, method: 'account/rateLimits/read' }
+  ]
+  limits = with_cli('codex', 'app-server') do |io|
+    messages.each { |message| io.puts(JSON.generate(message)) }
+    io.flush
+    reply = io.each_line.lazy.map { |line| JSON.parse(line) }.find { |message| message['id'] == 2 }
+    reply.fetch('result').fetch('rateLimits')
+  end
+  # Match by length: a plan without a 5-hour window may list the week first.
+  found = limits.values_at('primary', 'secondary').compact
+  WINDOWS.to_h do |key, (_, seconds)|
+    window = found.find { |candidate| candidate['windowDurationMins'] == seconds / 60 }
+    next [key, nil] unless window
+
+    used = Integer(window.fetch('usedPercent'))
+    [key, { 'used' => used, 'hit' => used >= 100, 'resets_at' => window['resetsAt'] }]
+  end
+end
+
+# Claude's numbers can be from just before a reset, which makes them wrong.
+def current?(window)
+  window && (window['resets_at'].nil? || window['resets_at'] > Time.now.to_i)
+end
+
+def pace_color(window, seconds)
+  used = window['used']
+  return RED if used >= 95
+  return GREEN if used < 20 # too early to project
+
+  # Without a reset time, judge by the amount used alone.
+  left = window['resets_at'] ? window['resets_at'] - Time.now.to_i : 0
+  projected = (used * seconds).fdiv(seconds - left)
+  return RED if projected > 105
+
+  projected >= 90 ? YELLOW : GREEN
+end
+
+def span(text, color) = "<span foreground='#{color}'>#{text}</span>"
+
+def render(icon, windows)
+  return span("#{icon} --", GRAY) unless windows&.values&.any? { |window| current?(window) }
+
+  numbers = WINDOWS.map do |key, (_, seconds)|
+    window = windows[key]
+    next span('--', GRAY) unless current?(window)
+
+    usage = window['hit'] ? LIMIT_HIT : "#{window['used']}%"
+    reset = window['resets_at']
+    if key == 'five_hour' && reset
+      remaining = [reset - Time.now.to_i, 0].max
+      usage = "#{usage} #{duration(remaining).delete(' ')}"
+    end
+
+    span(usage, pace_color(window, seconds))
+  end
+  "#{icon} #{numbers.join('·')}"
+end
+
+def duration(seconds)
+  minutes = seconds / 60
+  return "#{minutes}m" if minutes < 60
+  return "#{minutes / 60}h #{minutes % 60}m" if minutes < 1440
+
+  "#{minutes / 1440}d #{minutes % 1440 / 60}h"
+end
+
+def summary(windows)
+  return 'Could not read usage' unless windows
+
+  WINDOWS.map do |key, (label, _)|
+    window = windows[key]
+    next "#{label}: unknown" unless current?(window)
+
+    line = "#{label}: #{window['hit'] ? 'limit hit' : "#{window['used']}% used"}"
+    reset = window['resets_at']
+    next line unless reset
+
+    "#{line}, resets #{Time.at(reset).strftime('%a %H:%M')} (in #{duration(reset - Time.now.to_i)})"
+  end.join("\n")
+end
+
+def installed?(command)
+  ENV['PATH'].split(':').any? { |dir| File.executable?(File.join(dir, command)) }
+end
+
+name = ENV['BLOCK_NAME']
+label, icon = SERVICES.fetch(name)
+unless installed?(name)
+  puts
+  exit
+end
+
+windows = begin
+  name == 'claude' ? poll_claude : poll_codex
+rescue StandardError
+  nil
+end
+
+system('notify-send', "#{label} usage", summary(windows)) if ENV['BLOCK_BUTTON'] == '3'
+
+row = render(icon, windows)
+puts row # full_text
+puts row # short_text

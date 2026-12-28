@@ -69,13 +69,13 @@ install_group "fonts" \
   fonts-noto-color-emoji \
   fonts-ubuntu
 
-# Lilex Nerd Font (used by Alacritty)
+# Lilex Nerd Font (Mono for Alacritty, Propo for the i3 bar)
 echo "Installing Lilex Nerd Font..."
 mkdir -p ~/.local/share/fonts/lilex
 LILEX_ZIP=$(mktemp)
 trap 'rm -f -- "$LILEX_ZIP"' EXIT
 curl -fsSL -o "$LILEX_ZIP" "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Lilex.zip"
-unzip -o "$LILEX_ZIP" 'LilexNerdFontMono-*' -d ~/.local/share/fonts/lilex/
+unzip -o "$LILEX_ZIP" 'LilexNerdFontMono-*' 'LilexNerdFontPropo-*' -d ~/.local/share/fonts/lilex/
 
 # Font cache rebuild
 fc-cache -f -v

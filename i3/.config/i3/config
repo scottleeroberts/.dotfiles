@@ -208,7 +208,7 @@ bindsym $mod+z mode "$mode_system"
 
 # Bar
   bar {
-	font pango: monaco 14
+	font pango: Lilex Nerd Font Propo 14
 	i3bar_command i3bar
         status_command    i3blocks -c ~/.config/i3/i3blocks.conf
         position          top

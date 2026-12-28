@@ -29,7 +29,7 @@ files: if Stow reports a conflict, it stops before installing anything else.
 Back up or merge the listed files, then rerun.
 
 The script will, in order:
-- Install system packages via APT (i3, rofi, dunst, fonts including Lilex Nerd Font, etc.)
+- Install system packages via APT (i3, rofi, dunst, fonts including Lilex Nerd Font Mono for Alacritty and Propo for the i3 bar, etc.)
 - Deploy dotfiles via GNU Stow
 - Install Homebrew and development tools (gh, tig, fzf, btop, mise, Python, etc.; see `setup_steps/homebrew.sh`)
 - Install Alacritty via snap
@@ -139,7 +139,7 @@ bash setup-arch.sh
 If Stow reports conflicts, back up the listed files and rerun the script.
 Setup installs Claude Code and deploys the separate `claude-config` checkout
 before registering the notification hooks.
-Install any extra AUR applications or fonts, such as Enpass or Monaco, separately.
+Install Lilex Nerd Font Propo separately for the i3 bar icons.
 
 Note: rtl88x2bu-dkms-git needed for USB WiFi adapter in Arch.
 
