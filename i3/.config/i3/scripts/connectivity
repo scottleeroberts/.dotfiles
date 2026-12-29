@@ -1,21 +1,47 @@
 #!/usr/bin/env bash
 
-has_route() {
+routed_interface() {
   local address route link interface
   for address in 1.1.1.1 2606:4700:4700::1111; do
     route=$(ip -o route get "$address" 2>/dev/null) || continue
     [[ "$route" =~ [[:space:]]dev[[:space:]]([^[:space:]]+) ]] || continue
     interface="${BASH_REMATCH[1]}"
     link=$(ip -o link show up dev "$interface" 2>/dev/null) || continue
-    [[ -n "$link" && "$link" != *NO-CARRIER* ]] && return 0
+    if [[ -n "$link" && "$link" != *NO-CARRIER* ]]; then
+      printf '%s\n' "$interface"
+      return 0
+    fi
   done
   return 1
 }
 
-if ! has_route; then
-  printf '%s\n' '<span foreground="#EB6F92">󰲛 Offline</span>'
-elif ! curl -fsSI --max-time 3 https://example.com/ >/dev/null 2>&1; then
+probe_https() {
+  curl -fsSI --max-time 3 https://example.com/ >/dev/null 2>&1
+}
+
+show_warning() {
   printf '%s\n' '<span foreground="#F6C177"> Internet?</span>'
+}
+
+state_file=''
+if [[ -n "$XDG_RUNTIME_DIR" && -d "$XDG_RUNTIME_DIR" ]]; then
+  state_file="$XDG_RUNTIME_DIR/i3blocks-connectivity-failure"
+fi
+
+if ! interface=$(routed_interface); then
+  [[ -z "$state_file" ]] || rm -f -- "$state_file"
+  printf '%s\n' '<span foreground="#EB6F92">󰲛 Offline</span>'
+elif probe_https; then
+  [[ -z "$state_file" ]] || rm -f -- "$state_file"
+  printf '\n'
+elif [[ -r "$state_file" ]] && read -r previous < "$state_file" && [[ "$previous" == "$interface" ]]; then
+  show_warning
+elif [[ -n "$state_file" ]] && { printf '%s\n' "$interface" > "$state_file"; } 2>/dev/null; then
+  # Give the next scheduled check a chance to succeed on this interface.
+  printf '\n'
+elif ! probe_https; then
+  # Without a writable runtime directory, verify the failure immediately.
+  show_warning
 else
   printf '\n'
 fi
