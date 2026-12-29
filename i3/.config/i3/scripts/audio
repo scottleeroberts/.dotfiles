@@ -5,7 +5,7 @@ require 'json'
 
 SINK = '@DEFAULT_SINK@'
 BLUE = '#7AA2F7'
-MUTED = '<span foreground="#7AA2F7">󰖁</span> Mute'
+MUTED = '<span foreground="#F6C177">󰖁 MUTED</span>'
 RELEVANT_EVENT = / on (?:sink|server)(?: |$)/
 
 $stdout.sync = true
