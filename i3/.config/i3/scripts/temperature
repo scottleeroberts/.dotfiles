@@ -9,9 +9,9 @@ if [ -z "$SENSORS_CMD" ]; then
 fi
 
 SENSORS_OUTPUT=$($SENSORS_CMD)
-TEMP_OUTPUT=$(grep "${TEMP_DEVICE}" <<< "$SENSORS_OUTPUT")
+TEMP_OUTPUT=$(grep "${TEMP_DEVICE}.*°C" <<< "$SENSORS_OUTPUT")
 
-# "CPU" matches nothing on Intel (coretemp) machines; use the package sensor
+# "CPU" matches no temperature on Intel (coretemp) machines; use the package sensor
 if [ -z "$TEMP_OUTPUT" ] && [ "$TEMP_DEVICE" = "CPU" ]; then
   TEMP_OUTPUT=$(grep "^Package id 0" <<< "$SENSORS_OUTPUT")
 fi
